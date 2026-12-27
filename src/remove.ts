@@ -1,4 +1,4 @@
-import { getArticleRoot, READ_TIME } from './helpers'
+import { getArticleRoot, getSectionLabel, READ_TIME } from './helpers'
 import {
   MIN_RENDERED_RESOLUTION,
   EXTREME_ASPECT_RATIO,
@@ -8,7 +8,9 @@ import {
   SHARE_BYLINE_MAX_ANCESTOR_TEXT,
   RUBRIC_MAX_TEXT_CHARS,
   RELATED_SECTION_MAX_PROSE_CHARS,
+  VIDEO_BLOCK_MAX_TEXT_CHARS,
 } from './config'
+import { COMMENTS, READ_ALSO, SEE_ALSO, STUBS, phraseGroup, toLang } from './phrases'
 
 function canRemoveSafely(el: Element, doc: Document): boolean {
   if (el === doc.documentElement || el === doc.body) return false
@@ -24,6 +26,36 @@ function canRemoveSafely(el: Element, doc: Document): boolean {
   }
 
   return true
+}
+
+const VIDEO_URL = /^(https?:)?\/\/([\w-]+\.)*(youtube\.com|youtube-nocookie\.com|youtu\.be|vimeo\.com)\//i
+const VIDEO_THUMBNAIL_URL = /^(https?:)?\/\/(img\.youtube\.com|i\d*\.ytimg\.com)\//i
+
+function isVideoEmbed(el: Element): boolean {
+  const pattern = el.tagName === 'IMG' ? VIDEO_THUMBNAIL_URL : VIDEO_URL
+  return ['src', 'data-src', 'data-embed-url'].some((attr) => pattern.test(el.getAttribute(attr) ?? ''))
+}
+
+export function removeVideoEmbeds(doc: Document): void {
+  const textLength = (el: Element): number => (el.textContent ?? '').replace(/\s+/g, ' ').trim().length
+
+  doc.querySelectorAll('iframe, [data-embed-url], img').forEach((embed) => {
+    if (!embed.isConnected || !isVideoEmbed(embed)) return
+
+    const embedTextLength = textLength(embed)
+    let block = embed.parentElement
+    while (block && textLength(block) <= embedTextLength) block = block.parentElement
+
+    const isVideoBlock =
+      block &&
+      getSectionLabel(block) &&
+      textLength(block) <= VIDEO_BLOCK_MAX_TEXT_CHARS &&
+      Array.from(block.querySelectorAll('img')).every((img) => embed.contains(img) || isVideoEmbed(img)) &&
+      canRemoveSafely(block, doc)
+
+    if (block && isVideoBlock) block.remove()
+    else if (canRemoveSafely(embed, doc)) embed.remove()
+  })
 }
 
 export function removeNonContentElements(doc: Document): void {
@@ -245,6 +277,9 @@ export function removeRubricLabels(doc: Document): void {
 }
 
 const INLINE_PROMO_LABEL = /^(also\s+read|read\s+also|read\s+more|see\s+also|more\s+on|related)[:\s]/i
+const READ_ALSO_PATTERN = new RegExp(`^${phraseGroup(READ_ALSO)}\\s*:?$`, 'i')
+const SEE_ALSO_PATTERN = new RegExp(`^${phraseGroup(SEE_ALSO)}\\s*:?$`, 'i')
+const READ_ALSO_LEAD = new RegExp(`^${phraseGroup(READ_ALSO)}\\s*:`, 'i')
 const CTA_LINK_TEXT = /^(click\s+here|subscribe|sign\s+up|sign\s+in|log\s+in|register)\b/i
 
 export function removeInlineRecommendedWidgets(doc: Document): void {
@@ -256,7 +291,8 @@ export function removeInlineRecommendedWidgets(doc: Document): void {
 
   doc.querySelectorAll('p > strong, p > em').forEach((el) => {
     if (!el.isConnected) return
-    if (!INLINE_PROMO_LABEL.test(el.textContent?.trim() ?? '')) return
+    const text = el.textContent?.trim() ?? ''
+    if (!INLINE_PROMO_LABEL.test(text) && !READ_ALSO_LEAD.test(text)) return
     if (!el.querySelector('a')) return
     const p = el.parentElement!
     const childNodes = Array.from(p.childNodes)
@@ -294,6 +330,14 @@ export function removeInlineRecommendedWidgets(doc: Document): void {
   })
 
   doc.querySelectorAll('p').forEach((p) => {
+    if (!p.querySelector('a') || p.querySelector('img, picture, figure')) return
+    const clone = p.cloneNode(true) as Element
+    clone.querySelectorAll('a').forEach((a) => a.remove())
+    const label = clone.textContent?.trim() ?? ''
+    if (READ_ALSO_PATTERN.test(label) || SEE_ALSO_PATTERN.test(label)) p.remove()
+  })
+
+  doc.querySelectorAll('p').forEach((p) => {
     const links = p.querySelectorAll('a')
     if (links.length !== 1) return
     const link = links[0]
@@ -310,8 +354,21 @@ export function removeInlineRecommendedWidgets(doc: Document): void {
   })
 }
 
+export function removeSeeAlsoBlocks(doc: Document): void {
+  doc.querySelectorAll('div, section, aside').forEach((el) => {
+    const label = getSectionLabel(el)
+    if (!label || !SEE_ALSO_PATTERN.test(label)) return
+    if (!el.querySelector('a[href]')) return
+    const clone = el.cloneNode(true) as Element
+    clone.querySelectorAll('a').forEach((a) => a.remove())
+    const prose = clone.textContent?.replace(/\s+/g, ' ').trim() ?? ''
+    if (prose.length - label.length > RELATED_SECTION_MAX_PROSE_CHARS) return
+    if (canRemoveSafely(el, doc)) el.remove()
+  })
+}
+
 export function removeLooseNonArticleHeadings(doc: Document): void {
-  const pattern = /^(further reading|see also|related articles?|more\s+\w+$)/i
+  const pattern = /^(related articles?|more\s+\w+$)/i
   doc.querySelectorAll('h2, h3').forEach((h) => {
     if (!pattern.test(h.textContent?.trim() ?? '')) return
 
@@ -333,8 +390,7 @@ export function removeLooseNonArticleHeadings(doc: Document): void {
 
 const NON_ARTICLE_SECTION_PATTERN =
   /^(more\s+\w+$|editor.?s.? picks|related|recommended|also read|read (also|more)|you (may|might) also|most (read|popular)|trending|popular articles|jump\s+to\b|explore\s+more\b)/i
-const COMMENTS_PATTERN =
-  /^(comments|kommentare|commentaires|comentarios|commenti|coment[aá]rios|reacties|commentaar|komentarze|kommentarer|kommentit|koment[aá][rř]e|комментарии)$/i
+const COMMENTS_PATTERN = new RegExp(`^${phraseGroup(COMMENTS)}$`, 'i')
 
 export function removeNonArticleSections(doc: Document): void {
   doc.querySelectorAll('section, div').forEach((el) => {
@@ -353,7 +409,10 @@ export function removeNonArticleSections(doc: Document): void {
       ).find((bold) => bold.textContent?.trim() === bold.parentElement?.textContent?.trim())
     if (!heading) return
     const text = heading.textContent?.trim() ?? ''
-    if (!NON_ARTICLE_SECTION_PATTERN.test(text) && !COMMENTS_PATTERN.test(text)) return
+    const isNonArticle = [NON_ARTICLE_SECTION_PATTERN, COMMENTS_PATTERN, READ_ALSO_PATTERN].some((p) =>
+      p.test(text),
+    )
+    if (!isNonArticle) return
     let toRemove: Element = el
     if (el.children.length === 1) {
       while (toRemove.parentElement?.children.length === 1) {
@@ -453,31 +512,9 @@ export function removeShareWidgets(doc: Document): void {
   })
 }
 
-const STUB_EN = [
-  'share',
-  'written by',
-  'pinned',
-  'explore more topics',
-  'explore more',
-  'advertisement',
-  'skip advertisement',
-]
-const STUB_BY_LANG: Record<string, string[]> = {
-  de: ['teilen', 'geschrieben von'],
-  fr: ['partager', 'écrit par', 'par'],
-  es: ['compartir', 'escrito por'],
-  it: ['condividi', 'scritto da'],
-  pt: ['compartilhar', 'partilhar', 'escrito por'],
-  nl: ['delen', 'geschreven door'],
-}
-
 export function removeStubElements(doc: Document): void {
-  const lang = doc.documentElement.lang?.split('-')[0].toLowerCase() ?? ''
-  const terms = ['[edit]', 'updated', 'and', 'by', 'on', ...STUB_EN, ...(STUB_BY_LANG[lang] ?? [])]
-  const stubPattern = new RegExp(
-    `^(${terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})$`,
-    'i',
-  )
+  const lang = toLang(doc.documentElement.lang)
+  const stubPattern = new RegExp(`^${phraseGroup(['[edit]'], STUBS.en, lang ? STUBS[lang] : [])}$`, 'i')
   doc.querySelectorAll('p, h2, h3, div').forEach((el) => {
     const t = el.textContent?.replace(/\u00A0/g, ' ').trim() ?? ''
     if (stubPattern.test(t)) el.remove()

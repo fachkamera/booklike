@@ -1,4 +1,5 @@
-import { stampContentWrappers, SECTION_STAMP, READ_TIME } from './helpers'
+import { removeLabelOnlySections, stampContentWrappers, SECTION_STAMP, READ_TIME } from './helpers'
+import { SEE_ALSO, phraseGroup } from './phrases'
 import {
   REDUNDANT_HEADING_OVERLAP_THRESHOLD,
   VARIANT_HEADING_OVERLAP_THRESHOLD,
@@ -28,6 +29,8 @@ export function postprocess(node: Element): void {
   flattenFigcaptions(node)
   removeImageTitles(node)
   removeHeadingOnlySections(node)
+  removeLabelOnlySections(node)
+  removeEmptySeeAlsoHeadings(node)
   promoteHeadings(node)
   flattenBlocksInHeadings(node)
   unwrapStrongInHeadings(node)
@@ -361,6 +364,22 @@ function removeHeadingOnlySections(node: Element): void {
       el.removeAttribute(SECTION_STAMP)
       el.remove()
     }
+  })
+}
+
+const SEE_ALSO_HEADING = new RegExp(`^${phraseGroup(SEE_ALSO)}\\s*:?$`, 'i')
+
+function removeEmptySeeAlsoHeadings(node: Element): void {
+  const blocks = Array.from(node.querySelectorAll('*')).filter((el) => /^(H[1-6]|IMG)$/.test(el.tagName))
+  blocks.forEach((h, i) => {
+    if (h.tagName === 'IMG' || !SEE_ALSO_HEADING.test(h.textContent?.trim() ?? '')) return
+    const next = blocks[i + 1]
+    if (next && (next.tagName === 'IMG' || next.tagName > h.tagName)) return
+    const range = node.ownerDocument.createRange()
+    range.setStartAfter(h)
+    if (next) range.setEndBefore(next)
+    else range.setEnd(node, node.childNodes.length)
+    if (!range.toString().trim()) h.remove()
   })
 }
 

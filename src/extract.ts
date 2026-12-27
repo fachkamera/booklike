@@ -2,6 +2,7 @@ import { Readability } from '@mozilla/readability'
 import { postprocess, removeRedundantHeading } from './postprocess'
 import type { Article } from './types'
 import { MAX_BYLINE_AUTHORS } from './config'
+import { AUTHOR_LABELS, BYLINE_PREFIXES, phraseGroup } from './phrases'
 
 const TRACKING_PARAMS =
   /^(utm_|fbclid|gclid|gad_source|mc_|ref_|s_|source|medium|campaign|dclid|twclid|li_fat_id|igshid)/i
@@ -90,14 +91,16 @@ function extractJsonLdAuthor(doc: Document): string | null {
   return null
 }
 
+const BYLINE_PREFIX = new RegExp(`^\\s*${phraseGroup(BYLINE_PREFIXES)}:?\\s+`, 'i')
+
 const cleanBylinePart = (s: string) =>
   s
     .replace(/([a-z])([A-Z])/g, '$1 $2') // fix label+name concatenation e.g. "VonLeah" → "Von Leah"
     .replace(/\s+/g, ' ')
-    .replace(/^\s*(written\s+by|by|von|par|por|di|van|av|від|автор:?)\s+/i, '')
+    .replace(BYLINE_PREFIX, '')
     .trim()
 
-const BARE_LABEL = /^(author|autor|auteur|autorin|writer|by|von|par|por|di|van|av|автор)s?$/i
+const BARE_LABEL = new RegExp(`^${phraseGroup(AUTHOR_LABELS, BYLINE_PREFIXES)}s?:?$`, 'i')
 
 export function extractByline(doc: Document, readabilityByline: string | null): string | null {
   const jsonLdAuthor = extractJsonLdAuthor(doc)

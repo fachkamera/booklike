@@ -43,7 +43,13 @@ export const FIGURE_LOOSE_TEXT_MIN_CHARS = 12
 /** Minimum letters in a sup/sub that fills its whole line to treat it as small text. */
 export const PRESENTATIONAL_SUP_MIN_LETTERS = 3
 
-/** Maximum non-link prose chars in a "Further Reading" / "See Also" sibling paragraph  */
+/** Maximum text length for a non-heading element to count as the label of a section. */
+export const SECTION_LABEL_MAX_CHARS = 36
+
+/** Maximum total text length (label plus title) of a block around a video embed for the whole block to be removed. */
+export const VIDEO_BLOCK_MAX_TEXT_CHARS = 200
+
+/** Maximum non-link prose chars in a related-links paragraph or "See also" block. */
 export const RELATED_SECTION_MAX_PROSE_CHARS = 50
 
 /** Minimum word overlap fraction for a heading/paragraph to be considered a duplicate of the article (sub-)title. */

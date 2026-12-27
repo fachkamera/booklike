@@ -12,8 +12,10 @@ import {
   removeFigureNoise,
   removeReadTimeFigcaptions,
   removeKnownNonContent,
+  removeVideoEmbeds,
   removeRubricLabels,
   removeInlineRecommendedWidgets,
+  removeSeeAlsoBlocks,
   removeNonArticleSections,
   removeMetadataLists,
   removeShareLinkBylines,
@@ -54,7 +56,7 @@ import {
   injectLedeImage,
   unwrapDetails,
 } from './normalize'
-import { stampContentWrappers } from './helpers'
+import { removeLabelOnlySections, stampContentWrappers } from './helpers'
 
 export interface PreprocessResult {
   ledeHTML: string | null
@@ -63,10 +65,12 @@ export interface PreprocessResult {
 
 function removeNonContent(doc: Document, siteRule?: SiteRule): void {
   applySiteRules(doc, siteRule)
+  removeVideoEmbeds(doc)
   removeNonContentElements(doc)
   removeKnownNonContent(doc)
   removeRubricLabels(doc)
   removeInlineRecommendedWidgets(doc)
+  removeSeeAlsoBlocks(doc)
   removeNonArticleSections(doc)
   removeMetadataLists(doc)
   removeShareLinkBylines(doc)
@@ -108,6 +112,7 @@ export function preprocess(doc: Document): PreprocessResult {
   addSrcToSrcsetOnlyImages(doc)
   const upgradeMap = replacePicturesWithImgs(doc)
   removeSvgPlaceholderImages(doc)
+  removeLabelOnlySections(doc.body)
   const ledeHTML = injectLedeImage(doc, siteRule)
   adoptOrphanedFigcaptions(doc)
   removeFigurelessFigcaptions(doc)
