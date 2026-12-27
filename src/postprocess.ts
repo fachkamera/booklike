@@ -10,6 +10,7 @@ import {
   SINGLE_LINK_PARA_MAX_NONLINK_CHARS,
   DEDUP_ATTRIBUTION_MAX_CHARS,
   FIGURE_LOOSE_TEXT_MIN_CHARS,
+  PRESENTATIONAL_SUP_MIN_LETTERS,
 } from './config'
 
 export function postprocess(node: Element): void {
@@ -40,6 +41,7 @@ export function postprocess(node: Element): void {
   removeConsecutiveDuplicates(node)
   removeEmptyParagraphs(node)
   removeBrsBetweenBlocks(node)
+  normalizePresentationalSupSub(node)
   stampSmallOnlyParagraphs(node)
 }
 
@@ -613,6 +615,44 @@ function removeEmptyParagraphs(node: Element): void {
     if (!li.textContent?.replace(/\u00A0/g, ' ').trim()) li.remove()
   })
 }
+const LINE_BOUNDARY_TAGS = new Set([...BLOCK_TAGS, 'BR', 'TD', 'TH', 'CAPTION', 'DT', 'DD'])
+const INLINE_MEDIA_TAGS = new Set(['IMG', 'SVG', 'MATH', 'VIDEO', 'AUDIO', 'CANVAS', 'IFRAME'])
+
+function isAtLineEdge(el: Element, root: Element, dir: 'prev' | 'next'): boolean {
+  let current: Node = el
+  while (true) {
+    let sibling = dir === 'prev' ? current.previousSibling : current.nextSibling
+    if (!sibling) {
+      const parent = current.parentElement
+      if (!parent || parent === root || LINE_BOUNDARY_TAGS.has(parent.tagName)) return true
+      current = parent
+      continue
+    }
+    while (sibling) {
+      current = sibling
+      if (current instanceof Element) {
+        const tag = current.tagName.toUpperCase()
+        if (LINE_BOUNDARY_TAGS.has(tag)) return true
+        if (INLINE_MEDIA_TAGS.has(tag)) return false
+      } else if (current.nodeType === Node.TEXT_NODE && current.textContent?.trim()) {
+        return false
+      }
+      sibling = dir === 'prev' ? current.lastChild : current.firstChild
+    }
+  }
+}
+
+function normalizePresentationalSupSub(node: Element): void {
+  node.querySelectorAll('sup, sub').forEach((el) => {
+    const letters = el.textContent?.match(/\p{L}/gu)?.length ?? 0
+    if (letters < PRESENTATIONAL_SUP_MIN_LETTERS) return
+    if (!isAtLineEdge(el, node, 'prev') || !isAtLineEdge(el, node, 'next')) return
+    const small = node.ownerDocument.createElement('small')
+    small.append(...Array.from(el.childNodes))
+    el.replaceWith(small)
+  })
+}
+
 function stampSmallOnlyParagraphs(node: Element): void {
   node.querySelectorAll('p').forEach((p) => {
     const elements = Array.from(p.children)
