@@ -20,6 +20,7 @@ type BooklikeMessage =
   | { type: 'booklike-dict-lookup'; word: string; deliberateCapital?: boolean }
   | { type: 'booklike-fetch-epub-images'; content: string }
   | { type: 'booklike-create-iframe' }
+  | { type: 'booklike-tts-open' }
 
 async function getInstallId(): Promise<string> {
   const result = await chrome.storage.local.get('booklike-user-id')
@@ -80,6 +81,22 @@ function killPageJS() {
   })
 }
 
+let offscreenOpening: Promise<void> | null = null
+
+async function openOffscreen(): Promise<void> {
+  if (await chrome.offscreen.hasDocument()) return
+  offscreenOpening ??= chrome.offscreen
+    .createDocument({
+      url: 'tts/offscreen.html',
+      reasons: ['WORKERS', 'AUDIO_PLAYBACK'],
+      justification: 'Generate speech on the device and play it',
+    })
+    .finally(() => {
+      offscreenOpening = null
+    })
+  await offscreenOpening
+}
+
 chrome.runtime.onMessage.addListener((msg: BooklikeMessage, sender, sendResponse) => {
   if (msg.type === 'booklike-kill-js' && sender.tab?.id) {
     void chrome.scripting
@@ -131,6 +148,13 @@ chrome.runtime.onMessage.addListener((msg: BooklikeMessage, sender, sendResponse
         sendResponse({ ok: false })
       }
     })()
+    return true
+  }
+
+  if (msg.type === 'booklike-tts-open') {
+    void openOffscreen()
+      .then(() => sendResponse(true))
+      .catch(() => sendResponse(false))
     return true
   }
 

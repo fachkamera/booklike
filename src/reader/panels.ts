@@ -224,7 +224,7 @@ export function createPanelManager(deps: {
     collapsable.classList.toggle('-translate-y-full', next)
     collapsable.classList.toggle('opacity-0', next)
     collapsable.classList.toggle('blur-xs', next)
-    menuBg.classList.toggle('-translate-y-[calc(6*3.5rem)]', next)
+    menuBg.classList.toggle('-translate-y-[calc((var(--menu-items)-1)*3.5rem)]', next)
     const paths = next ? HAMBURGER_D : CHEVRON_D
     collapsePaths.forEach((p, i) => p.setAttribute('d', paths[i]))
     btnCollapse.dataset.tooltip = next ? 'Expand menu' : 'Collapse menu'

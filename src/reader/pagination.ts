@@ -63,6 +63,7 @@ export function createPagination(deps: {
   let totalPages = 1
   let currentPage = 0
   let cachedAnchor = 0
+  let flipListener: ((delta: number) => void) | null = null
 
   function measure(onDone?: () => void): void {
     const { contentWindow } = iframe
@@ -170,25 +171,46 @@ export function createPagination(deps: {
   function goNext(): void {
     onClosePopover()
     if (currentPage < totalPages - 1) {
-      currentPage++
-      cachedAnchor = getAnchor()
-      applyPage()
+      goTo(currentPage + 1)
     }
   }
 
   function goPrev(): void {
     onClosePopover()
     if (currentPage > 0) {
-      currentPage--
-      cachedAnchor = getAnchor()
-      applyPage()
+      goTo(currentPage - 1)
     }
   }
 
-  function goTo(page: number): void {
+  function showPage(page: number): void {
     currentPage = Math.max(0, Math.min(page, totalPages - 1))
     cachedAnchor = getAnchor()
     applyPage()
+  }
+
+  function goTo(page: number): void {
+    const previous = currentPage
+    showPage(page)
+    flipListener?.(currentPage - previous)
+  }
+
+  /** Flips the page without notifying the user flip listener. */
+  function autoFlipTo(page: number): void {
+    onClosePopover()
+    showPage(page)
+  }
+
+  function onUserFlip(listener: (delta: number) => void): void {
+    flipListener = listener
+  }
+
+  function getPageAt(rect: DOMRect): number {
+    const offset = rect.left - container.getBoundingClientRect().left
+    return Math.floor((offset + COLUMN_GAP / 2) / (columnWidth + COLUMN_GAP))
+  }
+
+  function getCurrent(): number {
+    return currentPage
   }
 
   function getTotal(): number {
@@ -209,6 +231,10 @@ export function createPagination(deps: {
     goNext,
     goPrev,
     goTo,
+    autoFlipTo,
+    onUserFlip,
+    getPageAt,
+    getCurrent,
     getTotal,
     getAnchor,
     getCachedAnchor,

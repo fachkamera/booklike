@@ -1,5 +1,5 @@
 import { build, context, type BuildOptions } from 'esbuild'
-import { cpSync, rmSync, watch, readFileSync, writeFileSync } from 'fs'
+import { cpSync, existsSync, rmSync, watch, readFileSync, writeFileSync } from 'fs'
 import { spawn } from 'child_process'
 
 const isProd = process.argv.includes('--prod')
@@ -8,6 +8,10 @@ const isFirefox = process.argv.includes('--firefox')
 interface Manifest {
   background: { service_worker?: string; scripts?: string[] }
   key?: string
+  permissions: string[]
+  cross_origin_embedder_policy?: object
+  cross_origin_opener_policy?: object
+  content_security_policy: { extension_pages: string }
 }
 
 const readManifest = () => JSON.parse(readFileSync('src/manifest.json', 'utf8')) as Manifest
@@ -16,6 +20,11 @@ const writeManifest = (manifest: Manifest) => {
   if (isFirefox) {
     delete manifest.key
     delete manifest.background.service_worker
+    delete manifest.cross_origin_embedder_policy
+    delete manifest.cross_origin_opener_policy
+    manifest.permissions = manifest.permissions.filter((p) => p !== 'offscreen')
+    manifest.content_security_policy.extension_pages =
+      manifest.content_security_policy.extension_pages.replace(" 'wasm-unsafe-eval'", '')
   } else {
     delete manifest.background.scripts
   }
@@ -27,6 +36,14 @@ cpSync('src/assets', 'dist', { recursive: true })
 writeManifest(readManifest())
 cpSync('src/reader.html', 'dist/reader.html')
 cpSync('src/options.html', 'dist/options.html')
+if (isFirefox) {
+  rmSync('dist/tts', { recursive: true, force: true })
+} else {
+  cpSync('src/tts/offscreen.html', 'dist/tts/offscreen.html')
+  if (!isProd && existsSync('tts-models')) cpSync('tts-models', 'dist/tts/models', { recursive: true })
+  cpSync('node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm', 'dist/tts/ort.wasm')
+  cpSync('node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.mjs', 'dist/tts/ort.mjs')
+}
 
 const twArgs = ['-i', 'src/styles/main.css', '-o', 'dist/reader.css']
 if (isProd) twArgs.push('--minify')
@@ -40,6 +57,7 @@ const sharedOptions: BuildOptions = {
   outdir: 'dist',
   bundle: true,
   target: 'chrome114',
+  conditions: ['onnxruntime-web-use-extern-wasm'],
   sourcemap: !isProd,
   minify: isProd,
   drop: isProd ? ['console'] : [],
@@ -50,7 +68,12 @@ const sharedOptions: BuildOptions = {
 
 const mainOptions: BuildOptions = {
   ...sharedOptions,
-  entryPoints: ['src/background.ts', 'src/content.ts', 'src/options.ts'],
+  entryPoints: [
+    'src/background.ts',
+    'src/content.ts',
+    'src/options.ts',
+    ...(isFirefox ? [] : ['src/tts/offscreen.ts', 'src/tts/worker.ts']),
+  ],
   format: 'esm',
 }
 

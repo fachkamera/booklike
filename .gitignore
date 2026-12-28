@@ -9,3 +9,4 @@ releases/
 *.jsonl
 *.jsonl.gz
 *.parts/
+tts-models/

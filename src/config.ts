@@ -168,3 +168,100 @@ export const READER_ACTIVATION_GRACE_MS = 3000
 
 /** Base URL for per-version release notes; the manifest version tag is appended. */
 export const RELEASE_NOTES_URL = 'https://github.com/fachkamera/booklike/releases/tag/'
+
+export interface TtsModel {
+  base: string
+  files: Record<
+    'manifest' | 'textEmbeddings' | 'flowLmMain' | 'flowLmFlow' | 'mimiDecoder' | 'voice',
+    { name: string; bytes: number }
+  >
+}
+
+/**
+ * Text-to-speech model per language, with file sizes in bytes (for the progress display).
+ * Relative bases are served from the extension itself, see `tts-models/` in scripts/build.ts.
+ */
+export const TTS_MODELS = {
+  en: {
+    base: 'https://huggingface.co/Vincweb/pocket-tts-english-onnx/resolve/c7cd567b25ddd2b7c1646256e9eb3ab50a342a27/',
+    files: {
+      manifest: { name: 'manifest.json', bytes: 5_096 },
+      textEmbeddings: { name: 'text_embeddings.f16', bytes: 8_194_048 },
+      flowLmMain: { name: 'flow_lm_main_int8.onnx', bytes: 76_063_417 },
+      flowLmFlow: { name: 'flow_lm_flow_int8.onnx', bytes: 9_966_003 },
+      mimiDecoder: { name: 'mimi_decoder_int8.onnx', bytes: 22_688_110 },
+      voice: { name: 'voices/alba.f16', bytes: 3_096_576 },
+    },
+  },
+  de: {
+    base: 'models/de/',
+    files: {
+      manifest: { name: 'manifest.json', bytes: 5_313 },
+      textEmbeddings: { name: 'text_embeddings.f16', bytes: 8_194_048 },
+      flowLmMain: { name: 'flow_lm_main_int8.onnx', bytes: 76_063_483 },
+      flowLmFlow: { name: 'flow_lm_flow_int8.onnx', bytes: 9_967_719 },
+      mimiDecoder: { name: 'mimi_decoder_int8.onnx', bytes: 22_688_110 },
+      voice: { name: 'voices/juergen.f16', bytes: 3_047_424 },
+    },
+  },
+} satisfies Record<string, TtsModel>
+
+export type TtsLanguage = keyof typeof TTS_MODELS
+
+/** Characters of the article used to detect its language. */
+export const TTS_DETECT_CHARS = 2000
+
+/** Cache Storage key of the downloaded model. Bump when the model files change. */
+export const TTS_MODEL_CACHE = 'booklike-tts-2'
+
+/** CPU threads for speech synthesis. More than 2 adds little speed. */
+export const TTS_THREADS = 2
+
+/** Reading speed relative to the model's natural pace. */
+export const TTS_SPEED = 1
+
+/** Segment length (seconds) of the time stretcher that applies the reading speed. */
+export const TTS_STRETCH_SEGMENT_SECONDS = 0.02
+
+/** How far (seconds) the time stretcher may shift a segment to line up the waveforms. */
+export const TTS_STRETCH_SEARCH_SECONDS = 0.01
+
+/** Seconds of speech to synthesize ahead of playback. Caps memory use on long articles. */
+export const TTS_BUFFER_SECONDS = 30
+
+/** Seconds of speech to collect before playback starts, so that slow devices don't stutter. */
+export const TTS_PREBUFFER_SECONDS = 1
+
+/** Pause (seconds) after a sentence. */
+export const TTS_SENTENCE_PAUSE_SECONDS = 0.35
+
+/** Pause (seconds) after the last sentence of a block. */
+export const TTS_BLOCK_PAUSE_SECONDS = 0.75
+
+/** Lead time (seconds) before the first scheduled audio, also after the buffer ran dry. */
+export const TTS_START_DELAY_SECONDS = 0.05
+
+/** Interval (ms) for checking playback position and refilling the buffer. */
+export const TTS_TICK_MS = 100
+
+/** Time (ms) without any connected reader after which the speech engine is unloaded. */
+export const TTS_IDLE_UNLOAD_MS = 60_000
+
+/** Frames (80 ms each) decoded to audio at once. */
+export const TTS_DECODE_FRAMES = 12
+
+/** Frames (80 ms each) decoded for the first piece of a chunk; small so that speech starts quickly. */
+export const TTS_FIRST_DECODE_FRAMES = 4
+
+/** Absolute sample level below which synthesized audio counts as silence. */
+export const TTS_SILENCE_LEVEL = 0.01
+
+/** Silence (seconds) kept around trimmed speech. */
+export const TTS_KEEP_SILENCE_SECONDS = 0.05
+
+/** Fade (seconds) applied to the edges of each chunk to avoid clicks. */
+export const TTS_FADE_SECONDS = 0.005
+
+/** Range in which a bare 4-digit number is spoken as a year. */
+export const TTS_YEAR_MIN = 1100
+export const TTS_YEAR_MAX = 2099

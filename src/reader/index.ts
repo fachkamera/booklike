@@ -38,6 +38,7 @@ import { createPagination } from './pagination'
 import { createPanelManager } from './panels'
 import { createDictionary } from './dictionary'
 import { createLightbox } from './lightbox'
+import { setupListen } from './listen'
 import { buildEpub, type EpubImage } from '../epub'
 import { awaitFirstImage, setupImageMeasuring, setupHiResUpgrades } from './images'
 
@@ -658,6 +659,7 @@ export async function launchReader(
   setupResizeObserver(wrapper, measurePreservingAnchor, dict)
   setupImageMeasuring(container, pagination.measure)
   setupHiResUpgrades(container, upgradeMap)
+  void setupListen({ doc, iframe, container, menu, lang, pagination })
 
   function triggerPrint() {
     let printFired = false

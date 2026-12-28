@@ -36,7 +36,7 @@
 
     <nav
       id="menu"
-      class="fixed top-4 left-4 z-50 flex cursor-grab flex-col overflow-hidden rounded-full leading-loose text-black dark:text-white"
+      class="fixed top-4 left-4 z-50 flex cursor-grab flex-col overflow-hidden rounded-full leading-loose text-black [--menu-items:7] dark:text-white"
     >
       <div id="menuTopBorder" aria-hidden="true" class="absolute inset-x-0 top-0 z-10 h-9 overflow-hidden">
         <div class="size-18 rounded-full border border-stone-200 dark:border-stone-900"></div>
@@ -44,7 +44,7 @@
       <div
         id="menuBg"
         aria-hidden="true"
-        class="ease-out-expo absolute inset-x-0 top-0 h-[calc(7*3.5rem+1rem)] rounded-full border border-stone-200 bg-white/80 backdrop-blur-lg transition-transform duration-300 motion-reduce:duration-0 dark:border-stone-900 dark:bg-black/80"
+        class="ease-out-expo absolute inset-x-0 top-0 h-[calc(var(--menu-items)*3.5rem+1rem)] rounded-full border border-stone-200 bg-white/80 backdrop-blur-lg transition-transform duration-300 motion-reduce:duration-0 dark:border-stone-900 dark:bg-black/80"
       ></div>
       <button
         id="btnCollapse"
@@ -134,6 +134,52 @@
             </svg>
           </button>
           <button
+            id="btnListen"
+            aria-label="Listen"
+            data-tooltip="Listen"
+            class="group dark:hover:bg-stone-850 dark:hover:shadow-bevel relative hidden size-14 shrink-0 items-center justify-center rounded-full hover:bg-white hover:shadow focus-visible:outline-2 focus-visible:outline-yellow-600 dark:focus-visible:outline-yellow-400"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke-width="1.5"
+              stroke="currentColor"
+              class="size-7 transition-opacity duration-200 group-data-[state=loading]:animate-pulse group-data-[state=playing]:group-hover:opacity-0 motion-reduce:animate-none"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="m6.75 8.25 4.72-4.72a.75.75 0 0 1 1.28.53v15.88a.75.75 0 0 1-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.009 9.009 0 0 1 2.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75Z"
+              />
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M16.463 8.288a5.25 5.25 0 0 1 0 7.424"
+                class="group-data-[state=playing]:animate-listen-wave group-data-[state=playing]:stroke-yellow-600 motion-reduce:animate-none dark:group-data-[state=playing]:stroke-yellow-400"
+              />
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M19.114 5.636a9 9 0 0 1 0 12.728"
+                class="group-data-[state=playing]:animate-listen-wave [animation-delay:-0.5s] group-data-[state=playing]:stroke-yellow-600 motion-reduce:animate-none dark:group-data-[state=playing]:stroke-yellow-400"
+              />
+            </svg>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+              class="pointer-events-none absolute size-6 opacity-0 transition-opacity duration-200 group-data-[state=playing]:group-hover:opacity-100"
+            >
+              <path
+                fill-rule="evenodd"
+                d="M6.75 5.25a.75.75 0 0 1 .75-.75H9a.75.75 0 0 1 .75.75v13.5a.75.75 0 0 1-.75.75H7.5a.75.75 0 0 1-.75-.75V5.25Zm7.5 0A.75.75 0 0 1 15 4.5h1.5a.75.75 0 0 1 .75.75v13.5a.75.75 0 0 1-.75.75H15a.75.75 0 0 1-.75-.75V5.25Z"
+                clip-rule="evenodd"
+              />
+            </svg>
+          </button>
+          <button
             id="btnSettings"
             aria-label="Settings"
             data-tooltip="Settings"
@@ -193,6 +239,17 @@
         </div>
       </div>
     </nav>
+    <div
+      id="listenProgress"
+      role="status"
+      class="fixed z-50 hidden h-14 items-center gap-3 rounded-full bg-stone-900 px-5 font-sans text-xs whitespace-nowrap text-white tabular-nums dark:bg-stone-800"
+    >
+      <span>Downloading voice</span>
+      <div class="h-0.5 w-20 overflow-hidden rounded-full bg-white/20">
+        <div id="listenProgressBar" class="h-full w-0 bg-white"></div>
+      </div>
+      <span id="listenProgressText" class="opacity-60"></span>
+    </div>
     <div
       id="typographyPanel"
       inert
@@ -821,7 +878,22 @@
                   class="underline hover:opacity-100 focus-visible:outline-2 focus-visible:outline-yellow-600 dark:focus-visible:outline-yellow-400"
                   >Wikimedia Commons</a
                 >
-                contributors.
+                contributors.<br />Read aloud by
+                <a
+                  href="https://huggingface.co/kyutai/pocket-tts"
+                  target="_blank"
+                  rel="noopener"
+                  class="underline hover:opacity-100 focus-visible:outline-2 focus-visible:outline-yellow-600 dark:focus-visible:outline-yellow-400"
+                  >Kyutai Pocket TTS</a
+                >
+                with the voice of Alba MacKenna,
+                <a
+                  href="https://creativecommons.org/licenses/by/4.0/"
+                  target="_blank"
+                  rel="noopener"
+                  class="underline hover:opacity-100 focus-visible:outline-2 focus-visible:outline-yellow-600 dark:focus-visible:outline-yellow-400"
+                  >CC BY 4.0</a
+                >.
                 <a
                   href="https://booklike.app/credits"
                   target="_blank"

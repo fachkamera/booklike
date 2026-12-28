@@ -1,0 +1,187 @@
+import { TTS_YEAR_MIN } from '../config.ts'
+
+const ONES =
+  'null eins zwei drei vier fünf sechs sieben acht neun zehn elf zwölf dreizehn vierzehn fünfzehn sechzehn siebzehn achtzehn neunzehn'.split(
+    ' ',
+  )
+const TENS = '- - zwanzig dreißig vierzig fünfzig sechzig siebzig achtzig neunzig'.split(' ')
+const MONTHS = 'Januar Februar März April Mai Juni Juli August September Oktober November Dezember'.split(' ')
+const LARGE: [number, string, string][] = [
+  [1e12, 'eine Billion', 'Billionen'],
+  [1e9, 'eine Milliarde', 'Milliarden'],
+  [1e6, 'eine Million', 'Millionen'],
+]
+const ORDINAL_STEMS: Record<number, string> = { 1: 'erst', 3: 'dritt', 7: 'siebt', 8: 'acht' }
+const MAX_DIGITS = 15
+
+const ABBREVIATIONS: [RegExp, string][] = (
+  [
+    ['z\\.\\s?B\\.', 'zum Beispiel'],
+    ['d\\.\\s?h\\.', 'das heißt'],
+    ['u\\.\\s?a\\.', 'unter anderem'],
+    ['v\\.\\s?a\\.', 'vor allem'],
+    ['u\\.\\s?U\\.', 'unter Umständen'],
+    ['i\\.\\s?d\\.\\s?R\\.', 'in der Regel'],
+    ['bzw\\.', 'beziehungsweise'],
+    ['bspw\\.', 'beispielsweise'],
+    ['usw\\.', 'und so weiter'],
+    ['etc\\.', 'et cetera'],
+    ['ca\\.', 'circa'],
+    ['ggf\\.', 'gegebenenfalls'],
+    ['evtl\\.', 'eventuell'],
+    ['inkl\\.', 'inklusive'],
+    ['vgl\\.', 'vergleiche'],
+    ['Dr\\.', 'Doktor'],
+    ['Prof\\.', 'Professor'],
+    ['Nr\\.', 'Nummer'],
+    ['St\\.', 'Sankt'],
+    ['Mio\\.', 'Millionen'],
+    ['Mrd\\.', 'Milliarden'],
+  ] as const
+).map(([pattern, spoken]) => [new RegExp(`(?<![\\p{L}\\p{N}.])${pattern}`, 'gu'), spoken])
+
+const UNITS: Record<string, string> = {
+  '%': 'Prozent',
+  '€': 'Euro',
+  $: 'Dollar',
+  '£': 'Pfund',
+  '°C': 'Grad Celsius',
+  '°': 'Grad',
+  'km/h': 'Kilometer pro Stunde',
+  'km²': 'Quadratkilometer',
+  'm²': 'Quadratmeter',
+  km: 'Kilometer',
+  cm: 'Zentimeter',
+  mm: 'Millimeter',
+  m: 'Meter',
+  kg: 'Kilogramm',
+  g: 'Gramm',
+}
+const UNIT = String.raw`(?:%|€|\$|£|°C|°|(?:km/h|km²|m²|km|cm|mm|m|kg|g)(?![\p{L}\p{N}]))`
+const AMOUNT = String.raw`(?:\d{1,3}(?:\.\d{3})+(?!\d)|\d+)(?:,\d+)?`
+const MAGNITUDE = String.raw`(?:Tausend|Million(?:en)?|Milliarden?|Billion(?:en)?)(?!\p{L})`
+
+const DATE = /(?<![\d.])(\d{1,2})\.\s?(\d{1,2})\.(?:\s?(\d{4}|\d{2})(?!\d))?(?![\d.])/g
+const CLOCK = /(?<![\d:.,])([01]?\d|2[0-4])[:.]([0-5]\d)\s?Uhr(?!\p{L})/gu
+const COLON = /(?<![\d:])(\d{1,2}):(\d{1,2})(?![\d:])/g
+const RANGE = /(?<=\d(?:\s?[%€])?)\s?[\u2013-]\s?(?=\d)/g
+const DECADE = /(?<![\p{L}\d.,])(\d+)er(?!\p{L})/gu
+const ORDINAL = /(?<![\p{L}\d.,])(?:(\p{L}+)\s+)?(\d{1,3})\.(?=\s+\p{L}|\/)/gu
+const COMPOUND = /(?<![\p{L}\d.,])(\d+)-((?:jähr|mal|fach|prozent|tägig|stünd|köpfig)\p{L}*)/giu
+const PREFIXED = new RegExp(String.raw`([$€£])\s?(${AMOUNT})(\s?${MAGNITUDE})?`, 'gu')
+const PRICE = /(?<![\d.,])(\d{1,3}(?:\.\d{3})+|\d+),(\d{2})\s?(?:€|Euro(?!\p{L}))/gu
+const MEASURE = new RegExp(String.raw`(${AMOUNT})(\s?${MAGNITUDE})?\s?(${UNIT})`, 'gu')
+const SINGLE = /(?<![\p{L}\d.,])1(?=\s+(\p{Lu}\p{L}*))/gu
+const VERSION = /\d+(?:\.\d+)+/g
+const GROUPED = /^\d{1,3}(?:\.\d{3})+$/
+const NUMBER = new RegExp(AMOUNT, 'g')
+
+function belowThousand(n: number): string {
+  if (n >= 100) {
+    const rest = n % 100
+    return `${stem(Math.floor(n / 100))}hundert${rest ? belowThousand(rest) : ''}`
+  }
+  if (n < 20) return ONES[n]
+  const one = n % 10
+  return (one ? `${stem(one)}und` : '') + TENS[Math.floor(n / 10)]
+}
+
+/** Form used inside compounds: "ein" instead of "eins". */
+function stem(n: number): string {
+  return belowThousand(n).replace(/eins$/, 'ein')
+}
+
+function cardinal(n: number): string {
+  for (const [size, one, many] of LARGE) {
+    if (n < size) continue
+    const count = Math.floor(n / size)
+    const rest = n % size
+    return (count === 1 ? one : `${cardinal(count)} ${many}`) + (rest ? ` ${cardinal(rest)}` : '')
+  }
+  if (n < 1000) return belowThousand(n)
+  const rest = n % 1000
+  return `${stem(Math.floor(n / 1000))}tausend${rest ? belowThousand(rest) : ''}`
+}
+
+/** Four-digit numbers from the second millennium are spoken in hundreds: "neunzehnhundert…". */
+function year(n: number): string {
+  if (n < TTS_YEAR_MIN || n >= 2000) return cardinal(n)
+  const rest = n % 100
+  return `${belowThousand(Math.floor(n / 100))}hundert${rest ? belowThousand(rest) : ''}`
+}
+
+const digitByDigit = (digits: string) => Array.from(digits, (d) => ONES[Number(d)]).join(' ')
+
+function whole(digits: string): string {
+  const plain = digits.replaceAll('.', '')
+  if (/^0\d/.test(plain) || plain.length > MAX_DIGITS) return digitByDigit(plain)
+  return /^\d{4}$/.test(digits) ? year(Number(digits)) : cardinal(Number(plain))
+}
+
+function amount(text: string): string {
+  const [integer, fraction] = text.split(',')
+  return fraction ? `${whole(integer)} Komma ${digitByDigit(fraction)}` : whole(integer)
+}
+
+const beforeNoun = (text: string) => (text === '1' ? 'ein' : amount(text))
+
+function measured(text: string, magnitude: string | undefined, unit: string): string {
+  if (!magnitude) return `${beforeNoun(text)} ${unit}`
+  const count = text === '1' && !magnitude.includes('Tausend') ? 'eine' : beforeNoun(text)
+  return `${count} ${magnitude.trim()} ${unit}`
+}
+
+function ordinal(n: number, ending: 'te' | 'ten'): string {
+  const last = n % 100
+  if (last === 0 || last > 19) return `${cardinal(n)}s${ending}`
+  const head = n > last ? cardinal(n - last) : ''
+  return head + (ORDINAL_STEMS[last] ?? `${ONES[last]}t`) + ending.slice(1)
+}
+
+function price(euros: string, cents: string): string {
+  if (Number(cents) === 0) return `${beforeNoun(euros)} Euro`
+  return Number(euros) === 0
+    ? `${stem(Number(cents))} Cent`
+    : `${beforeNoun(euros)} Euro ${cardinal(Number(cents))}`
+}
+
+/** Writes German text the way it is spoken, because the speech model skips or garbles digits. */
+export function spellGerman(text: string): string {
+  let out = text
+  for (const [pattern, spoken] of ABBREVIATIONS) out = out.replace(pattern, spoken)
+  out = out
+    .replace(DATE, (match: string, day: string, month: string, y?: string) => {
+      const name = MONTHS[Number(month) - 1]
+      if (!name || Number(day) < 1 || Number(day) > 31) return match
+      return `${ordinal(Number(day), 'ten')} ${name}${y ? ` ${whole(y)}` : ''}`
+    })
+    .replace(CLOCK, (_, hour: string, minute: string) => {
+      const minutes = Number(minute)
+      return `${stem(Number(hour))} Uhr${minutes ? ` ${cardinal(minutes)}` : ''}`
+    })
+    .replace(COLON, '$1 zu $2')
+    .replace(RANGE, ' bis ')
+    .replace(DECADE, (_, digits: string) => `${whole(digits)}er`)
+    .replace(ORDINAL, (_, before: string | undefined, digits: string) => {
+      const ending = /^(?:der|die|das)$/i.test(before ?? '') ? 'te' : 'ten'
+      return `${before ? `${before} ` : ''}${ordinal(Number(digits), ending)}`
+    })
+    .replace(
+      COMPOUND,
+      (_, digits: string, word: string) => whole(digits).replace(/eins$/, 'ein') + word.toLowerCase(),
+    )
+    .replace(PREFIXED, (_, symbol: string, digits: string, magnitude?: string) =>
+      measured(digits, magnitude, UNITS[symbol]),
+    )
+    .replace(PRICE, (_, euros: string, cents: string) => price(euros, cents))
+    .replace(MEASURE, (_, digits: string, magnitude: string | undefined, unit: string) =>
+      measured(digits, magnitude, UNITS[unit]),
+    )
+    .replace(SINGLE, (_, noun: string) => (/^(?:Million|Milliarde|Billion)$/.test(noun) ? 'eine' : 'ein'))
+    .replace(VERSION, (match) => (GROUPED.test(match) ? match : match.replaceAll('.', ' Punkt ')))
+    .replace(NUMBER, (match) => ` ${amount(match)} `)
+  return out
+    .replace(/ {2,}/g, ' ')
+    .replace(/ (?=[.,;:!?)\u201c-])/g, '')
+    .trim()
+}

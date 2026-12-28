@@ -1,0 +1,31 @@
+import type { TtsLanguage } from '../config'
+
+export const TTS_PORT = 'booklike-tts'
+
+export interface SpokenSentence {
+  text: string
+  endsBlock: boolean
+}
+
+export type ReaderToPlayer =
+  | { type: 'start'; lang: TtsLanguage; sentences: SpokenSentence[]; index: number; isRaw: boolean }
+  | { type: 'pause' }
+  | { type: 'resume' }
+  | { type: 'stop' }
+
+export type PlayerToReader =
+  | { type: 'progress'; loaded: number; total: number }
+  | { type: 'sentence'; index: number }
+  | { type: 'position'; index: number; fraction: number }
+  | { type: 'ended' }
+  | { type: 'interrupted' }
+  | { type: 'error'; message: string }
+
+export type PlayerToWorker =
+  { type: 'speak'; job: number; lang: TtsLanguage; text: string; isRaw: boolean } | { type: 'cancel' }
+
+export type WorkerToPlayer =
+  | { type: 'progress'; loaded: number; total: number }
+  | { type: 'audio'; job: number; samples: Float32Array<ArrayBuffer>; sampleRate: number }
+  | { type: 'spoken'; job: number }
+  | { type: 'error'; job: number; message: string }
