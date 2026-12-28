@@ -185,14 +185,14 @@ export interface TtsModel {
  */
 export const TTS_MODELS = {
   en: {
-    base: 'https://huggingface.co/Vincweb/pocket-tts-english-onnx/resolve/c7cd567b25ddd2b7c1646256e9eb3ab50a342a27/',
+    base: 'models/en/',
     files: {
-      manifest: { name: 'manifest.json', bytes: 5_096 },
+      manifest: { name: 'manifest.json', bytes: 5_157 },
       textEmbeddings: { name: 'text_embeddings.f16', bytes: 8_194_048 },
-      flowLmMain: { name: 'flow_lm_main_int8.onnx', bytes: 76_063_417 },
-      flowLmFlow: { name: 'flow_lm_flow_int8.onnx', bytes: 9_966_003 },
+      flowLmMain: { name: 'flow_lm_main_int8.onnx', bytes: 76_063_483 },
+      flowLmFlow: { name: 'flow_lm_flow_int8.onnx', bytes: 9_967_719 },
       mimiDecoder: { name: 'mimi_decoder_int8.onnx', bytes: 22_688_110 },
-      voice: { name: 'voices/alba.f16', bytes: 3_096_576 },
+      voice: { name: 'voices/jane.f16', bytes: 3_661_824 },
     },
   },
   de: {
@@ -215,7 +215,7 @@ export type TtsLanguage = keyof typeof TTS_MODELS
 export const TTS_DETECT_CHARS = 2000
 
 /** Cache Storage key of the downloaded model. Bump when the model files change. */
-export const TTS_MODEL_CACHE = 'booklike-tts-2'
+export const TTS_MODEL_CACHE = 'booklike-tts-3'
 
 /** CPU threads for speech synthesis. More than 2 adds little speed. */
 export const TTS_THREADS = 2

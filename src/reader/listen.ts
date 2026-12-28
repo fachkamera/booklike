@@ -190,7 +190,6 @@ export async function setupListen(deps: {
 
   async function startAt(index: number): Promise<void> {
     current = index
-    current = index
     spokenFraction = 0
     setState('loading')
     try {
