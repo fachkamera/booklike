@@ -36,3 +36,15 @@ void test('keeps German abbreviations and ordinals together', () => {
     'Das reicht.',
   ])
 })
+
+void test('keeps abbreviations of the other languages together', () => {
+  const cases: Record<string, string[]> = {
+    fr: ['M. Dupont est né en 50 av. J.-C. à Rome.', 'Il dort.'],
+    es: ['El Sr. López vive en EE. UU. desde mayo.', 'Es feliz.'],
+    it: ['Il dott. Rossi arriva, p. es. domani.', 'Poi parte.'],
+    pt: ['O Sr. Silva mora aqui, p. ex. hoje.', 'Ele dorme.'],
+    nl: ['Dhr. Jansen werkt o.a. bij prof. De Vries.', 'Hij slaapt.'],
+  }
+  for (const [lang, sentences] of Object.entries(cases))
+    assert.deepEqual(split(sentences.join(' '), lang), sentences)
+})
