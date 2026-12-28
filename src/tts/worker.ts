@@ -35,7 +35,7 @@ async function download(url: string, onBytes: (count: number) => void): Promise<
 }
 
 async function loadEngine(lang: TtsLanguage): Promise<PocketTts> {
-  const { base, files }: TtsModel = TTS_MODELS[lang]
+  const { base, files, temperature }: TtsModel = TTS_MODELS[lang]
   for (const key of await caches.keys()) if (key !== TTS_MODEL_CACHE) await caches.delete(key)
   const cache = await caches.open(TTS_MODEL_CACHE)
   const total = Object.values(files).reduce((sum, { bytes }) => sum + bytes, 0)
@@ -61,7 +61,7 @@ async function loadEngine(lang: TtsLanguage): Promise<PocketTts> {
   const tokenizer = new Uint8Array(
     await (await fetch(new URL(`tokenizer.${lang}.model`, self.location.href))).arrayBuffer(),
   )
-  return loadPocketTts({ ...Object.fromEntries(entries), tokenizer } as PocketFiles)
+  return loadPocketTts({ ...Object.fromEntries(entries), tokenizer } as PocketFiles, temperature)
 }
 
 let engine: Promise<PocketTts> | null = null

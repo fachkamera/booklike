@@ -150,7 +150,7 @@ function audibleRange(audio: Float32Array, sampleRate: number): [start: number, 
   return [Math.max(0, first - margin), Math.min(audio.length, last + margin)]
 }
 
-export async function loadPocketTts(files: PocketFiles): Promise<PocketTts> {
+export async function loadPocketTts(files: PocketFiles, temperature?: number): Promise<PocketTts> {
   const md = JSON.parse(new TextDecoder().decode(files.manifest)) as Manifest
   const tokenize = createTokenizer(files.tokenizer)
   const embeddings = decodeFloat16(files.textEmbeddings)
@@ -165,7 +165,7 @@ export async function loadPocketTts(files: PocketFiles): Promise<PocketTts> {
   const noText = new ort.Tensor('float32', new Float32Array(0), [1, 0, md.conditioning_dim])
   const flowStart = new ort.Tensor('float32', [0], [1, 1])
   const flowEnd = new ort.Tensor('float32', [1], [1, 1])
-  const noiseScale = Math.sqrt(md.temperature)
+  const noiseScale = Math.sqrt(temperature ?? md.temperature)
   const voiceState = createVoiceState(md.flow_layers, decodeFloat16(files.voice))
 
   function prepareText(text: string): string {
