@@ -1,4 +1,4 @@
-import type { SpanishCurrencies } from './currency'
+import type { SpanishCurrencies } from './languages/spanishCurrency'
 import type { TtsLanguage } from '../config'
 
 export const TTS_PORT = 'booklike-tts'

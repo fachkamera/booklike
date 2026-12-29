@@ -12,8 +12,8 @@ import {
   SCORE,
   tidy,
   type Form,
-} from './spelling.ts'
-import { TTS_YEAR_MIN } from '../config.ts'
+} from './shared.ts'
+import { TTS_YEAR_MIN } from '../../config.ts'
 
 const ONES =
   'nul een twee drie vier vijf zes zeven acht negen tien elf twaalf dertien veertien vijftien zestien zeventien achttien negentien'.split(

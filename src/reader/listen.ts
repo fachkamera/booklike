@@ -1,6 +1,6 @@
 import type { createPagination } from './pagination'
 import { splitSentences } from '../sentences'
-import { detectCurrencies } from '../tts/currency'
+import { detectCurrencies } from '../tts/languages/spanishCurrency'
 import { TTS_PORT, type PlayerToReader, type ReaderToPlayer, type SpokenSentence } from '../tts/protocol'
 import { PANEL_GAP_PX, TTS_DETECT_CHARS, TTS_MODELS, type TtsLanguage } from '../config'
 

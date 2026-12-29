@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { detectCurrencies, type SpanishCurrencies } from './currency.ts'
+import { detectCurrencies, type SpanishCurrencies } from './spanishCurrency.ts'
 import { spellSpanish } from './spanish.ts'
 
 const UNCLEAR: SpanishCurrencies = { dollar: null, bs: null, letter: null }

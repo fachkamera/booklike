@@ -1,4 +1,4 @@
-import { TTS_CURRENCY_DOMINANCE, TTS_CURRENCY_MIN_MENTIONS } from '../config.ts'
+import { TTS_CURRENCY_DOMINANCE, TTS_CURRENCY_MIN_MENTIONS } from '../../config.ts'
 
 /** What ambiguous currency symbols stand for in a Spanish article. Null if unclear. */
 export interface SpanishCurrencies {

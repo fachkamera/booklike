@@ -1,4 +1,4 @@
-import { TTS_ACRONYM_MAX_LETTERS } from '../config.ts'
+import { TTS_ACRONYM_MAX_LETTERS } from '../../config.ts'
 
 const LETTER_NAMES: Record<string, string> = {
   A: 'a',

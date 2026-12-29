@@ -14,8 +14,8 @@ import {
   SCORE,
   tidy,
   type Form,
-} from './spelling.ts'
-import { CURRENCIES, CURRENCY_MARK, normalizeCurrencies, type SpanishCurrencies } from './currency.ts'
+} from './shared.ts'
+import { CURRENCIES, CURRENCY_MARK, normalizeCurrencies, type SpanishCurrencies } from './spanishCurrency.ts'
 
 const ONES =
   'cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciséis diecisiete dieciocho diecinueve veinte veintiuno veintidós veintitrés veinticuatro veinticinco veintiséis veintisiete veintiocho veintinueve'.split(

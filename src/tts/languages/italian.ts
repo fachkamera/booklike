@@ -13,7 +13,7 @@ import {
   SCORE,
   tidy,
   type Form,
-} from './spelling.ts'
+} from './shared.ts'
 
 const ONES =
   'zero uno due tre quattro cinque sei sette otto nove dieci undici dodici tredici quattordici quindici sedici diciassette diciotto diciannove'.split(

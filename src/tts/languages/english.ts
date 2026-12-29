@@ -1,4 +1,4 @@
-import { TTS_YEAR_MAX, TTS_YEAR_MIN } from '../config.ts'
+import { TTS_YEAR_MAX, TTS_YEAR_MIN } from '../../config.ts'
 
 const ONES =
   'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(

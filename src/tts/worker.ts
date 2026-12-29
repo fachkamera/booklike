@@ -1,7 +1,7 @@
 import * as ort from 'onnxruntime-web/wasm'
 import { loadPocketTts, type PocketFiles, type PocketTts } from './pocket'
 import type { PlayerToWorker, SpeechOptions, WorkerToPlayer } from './protocol'
-import { toSpoken } from './spoken'
+import { toSpoken } from './languages'
 import { createStretcher } from './stretch'
 import {
   TTS_MODEL_CACHE,

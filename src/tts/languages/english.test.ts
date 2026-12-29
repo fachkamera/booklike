@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { spellNumbers } from './numbers.ts'
+import { spellNumbers } from './english.ts'
 
 const CASES: Record<string, [string, string][]> = {
   years: [

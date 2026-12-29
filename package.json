@@ -17,7 +17,7 @@
     "release": "node scripts/build-release.ts",
     "build-dict": "node scripts/build-dict.ts",
     "lint": "eslint src scripts",
-    "test": "node --test src/*.test.ts src/tts/*.test.ts",
+    "test": "node --test src/*.test.ts src/tts/*.test.ts src/tts/languages/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "keywords": [
