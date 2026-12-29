@@ -64,6 +64,15 @@ const LANGUAGES: Record<string, { spell: (text: string) => string; cases: [strin
       ['120 km/h, 1 kg', 'ciento veinte kilómetros por hora, un kilogramo'],
       ['El Sr. López, p. ej., en EE. UU.', 'El señor López, por ejemplo, en Estados Unidos'],
       ['en 2001 fue', 'en dos mil uno fue'],
+      ['EPM informó, el FMI y las ONGs', 'e-pe-eme informó, el efe-eme-i y las o-ene-ge'],
+      ['La ONU, el PIB, las FARC y el PSOE', 'La ONU, el PIB, las FARC y el PSOE'],
+      ['Juan Carlos III y Alfonso XII', 'Juan Carlos III y Alfonso XII'],
+      ['EPM SUBE 20 TARIFAS', 'EPM SUBE veinte TARIFAS'],
+      [
+        'EEUU, EE UU, EE.UU, EE.UU. y E.E.U.U. son',
+        'Estados Unidos, Estados Unidos, Estados Unidos, Estados Unidos y Estados Unidos son',
+      ],
+      ['El DNI cuesta USD 50', 'El de-ene-i cuesta cincuenta dólares'],
     ],
   },
   Italian: {

@@ -1,3 +1,4 @@
+import { spellSpanishAcronyms } from './spanishAcronyms.ts'
 import {
   CLOCK,
   createAbbreviations,
@@ -38,7 +39,7 @@ const abbreviations = createAbbreviations([
   ['a\\.\\s?C\\.', 'antes de Cristo'],
   ['d\\.\\s?C\\.', 'después de Cristo'],
   ['p\\.\\s?ej\\.', 'por ejemplo'],
-  ['EE\\.\\s?UU\\.', 'Estados Unidos'],
+  ['E\\.?\\s?E\\.?\\s?U\\.?\\s?U(?![\\p{L}\\p{N}])\\.?', 'Estados Unidos'],
   ['etc\\.', 'etcétera'],
   ['aprox\\.', 'aproximadamente'],
   ['Sr\\.', 'señor'],
@@ -171,5 +172,6 @@ export function spellSpanish(
       NUMBER,
       (_, digits: string, next?: string) => ` ${amount(digits, formBefore(digits, next ?? ''))} `,
     )
-  return tidy(out)
+  const isAllCaps = !/\p{Ll}/u.test(text)
+  return tidy(isAllCaps ? out : spellSpanishAcronyms(out))
 }

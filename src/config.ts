@@ -334,3 +334,6 @@ export const TTS_CURRENCY_DOMINANCE = 2
 /** Range in which a bare 4-digit number is spoken as a year. */
 export const TTS_YEAR_MIN = 1100
 export const TTS_YEAR_MAX = 2099
+
+/** Longest all-caps word that is treated as an acronym when reading aloud. */
+export const TTS_ACRONYM_MAX_LETTERS = 5
