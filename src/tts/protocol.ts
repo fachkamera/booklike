@@ -1,3 +1,4 @@
+import type { SpanishCurrencies } from './currency'
 import type { TtsLanguage } from '../config'
 
 export const TTS_PORT = 'booklike-tts'
@@ -7,8 +8,14 @@ export interface SpokenSentence {
   endsBlock: boolean
 }
 
+export interface SpeechOptions {
+  lang: TtsLanguage
+  isRaw: boolean
+  currencies?: SpanishCurrencies
+}
+
 export type ReaderToPlayer =
-  | { type: 'start'; lang: TtsLanguage; sentences: SpokenSentence[]; index: number; isRaw: boolean }
+  | ({ type: 'start'; sentences: SpokenSentence[]; index: number } & SpeechOptions)
   | { type: 'pause' }
   | { type: 'resume' }
   | { type: 'stop' }
@@ -22,7 +29,7 @@ export type PlayerToReader =
   | { type: 'error'; message: string }
 
 export type PlayerToWorker =
-  { type: 'speak'; job: number; lang: TtsLanguage; text: string; isRaw: boolean } | { type: 'cancel' }
+  ({ type: 'speak'; job: number; text: string } & SpeechOptions) | { type: 'cancel' }
 
 export type WorkerToPlayer =
   | { type: 'progress'; loaded: number; total: number }

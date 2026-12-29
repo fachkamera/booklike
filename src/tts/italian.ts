@@ -112,7 +112,7 @@ function cardinal(n: number, form: Form = 'alone'): string {
   return accented((count === 1 ? 'mille' : `${thousands}mila`) + (rest ? belowThousand(rest) : ''))
 }
 
-const { whole, amount } = createReader(ONES, cardinal, 'virgola')
+const { whole, amount } = createReader(ONES, cardinal, 'virgola', 'punto')
 
 function ordinal(n: number, isFeminine: boolean): string {
   const words =
@@ -137,7 +137,7 @@ function measure(digits: string, magnitude: string | undefined, unit: string): s
   const [one, many] = UNITS[unit]
   if (magnitude === 'mila') return `${amount(digits)}mila ${many}`
   if (magnitude) return `${amount(digits, 'm')} ${magnitude} di ${many}`
-  const [integer, fraction] = digits.split(',')
+  const [integer, fraction] = digits.split(/[.,]/)
   const isPrice = /[€$£]/.test(unit) && fraction?.length === 2
   const name = digits === '1' || (isPrice && integer === '1') ? one : many
   const form = unit === '%' ? 'alone' : unit === '£' ? 'f' : 'm'

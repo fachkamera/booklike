@@ -1,5 +1,6 @@
 import type { createPagination } from './pagination'
 import { splitSentences } from '../sentences'
+import { detectCurrencies } from '../tts/currency'
 import { TTS_PORT, type PlayerToReader, type ReaderToPlayer, type SpokenSentence } from '../tts/protocol'
 import { PANEL_GAP_PX, TTS_DETECT_CHARS, TTS_MODELS, type TtsLanguage } from '../config'
 
@@ -70,6 +71,7 @@ export async function setupListen(deps: {
   container: HTMLElement
   menu: HTMLElement
   lang: string
+  sourceUrl: string
   pagination: ReturnType<typeof createPagination>
 }): Promise<void> {
   const { doc, iframe, container, menu, pagination } = deps
@@ -80,6 +82,10 @@ export async function setupListen(deps: {
   const detected = await detectLanguage(container.textContent, deps.lang)
   if (!detected) return
   const lang: TtsLanguage = detected
+  const currencies =
+    lang === 'es'
+      ? detectCurrencies(container.textContent, new URL(deps.sourceUrl).hostname, deps.lang)
+      : undefined
 
   const button = doc.getElementById('btnListen')!
   const progress = doc.getElementById('listenProgress')!
@@ -195,7 +201,14 @@ export async function setupListen(deps: {
     try {
       const player = await connect()
       const spoken = sentences.map(({ text, endsBlock }) => ({ text, endsBlock }))
-      player.postMessage({ type: 'start', lang, sentences: spoken, index, isRaw } satisfies ReaderToPlayer)
+      player.postMessage({
+        type: 'start',
+        lang,
+        sentences: spoken,
+        index,
+        isRaw,
+        currencies,
+      } satisfies ReaderToPlayer)
     } catch (err) {
       console.error('[BookLike] Speech error:', err) // eslint-disable-line no-console
       finish('Something went wrong. Try again')

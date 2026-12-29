@@ -14,6 +14,7 @@ import {
   tidy,
   type Form,
 } from './spelling.ts'
+import { CURRENCIES, CURRENCY_MARK, normalizeCurrencies, type SpanishCurrencies } from './currency.ts'
 
 const ONES =
   'cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciséis diecisiete dieciocho diecinueve veinte veintiuno veintidós veintitrés veinticuatro veinticinco veintiséis veintisiete veintiocho veintinueve'.split(
@@ -49,12 +50,8 @@ const abbreviations = createAbbreviations([
   ['(?:[nN]\\.?[º°]|[nN]úm\\.)\\s?(?=\\d)', 'número '],
 ])
 
-const UNITS: Record<string, [one: string, many: string]> = {
+const UNITS: Record<string, [one: string, many: string, cent?: string] | undefined> = {
   '%': ['por ciento', 'por ciento'],
-  '€': ['euro', 'euros'],
-  $: ['dólar', 'dólares'],
-  R$: ['real', 'reales'],
-  '£': ['libra', 'libras'],
   '°C': ['grado Celsius', 'grados Celsius'],
   '°': ['grado', 'grados'],
   'km/h': ['kilómetro por hora', 'kilómetros por hora'],
@@ -74,7 +71,9 @@ const MASCULINE_A = /^(?:días?|mapas?|planetas?|\p{L}+(?:ema|ama|oma|ista)s?)$/
 const FEMININE =
   /^(?:\p{L}+as?|veces|vez|mujer(?:es)?|partes?|calles?|noches?|tardes?|clases?|leyes|imágenes|\p{L}+(?:ción|sión|ciones|siones|dad|dades|tud|tudes))$/u
 
-const COMMA_GROUPS = /(?<![\d.,])[1-9]\d{0,2}(?:,\d{3})+(?![\d,])/g
+const APOSTROPHE_GROUPS = /(?<![\d.,])\d{1,3}['\u2019\u2032\u00b4]\d{3}(?:[.,]\d{3})+(?!\d)/g
+const LEFTOVER_MARK = new RegExp(`${CURRENCY_MARK}\\p{L}+\\s?`, 'gu')
+const COMMA_GROUPS = /(?<![\d.,])[1-9]\d{0,2}(?:,\d{3})+(?!,?\d)/g
 const HOURS = /(?<![\d:.,])([01]?\d|2[0-4])(?:[:.]([0-5]\d))?\s?(?:h|hs|hrs)(?!\p{L})\.?/gu
 const CENTURY = /(?<=(?<!\p{L})siglos?\s+(?:[IVX]+\s+(?:y|al?|o)\s+)?)([IVX]+)(?!\p{L})/giu
 const ORDINAL = /(?<![\p{L}\d.,])(\d{1,2})\.?(er|[ºª°])(?=\s+\p{L}|[.,;:)]|$)(?!\s+C(?!\p{L}))/gu
@@ -92,6 +91,7 @@ function inflect(words: string, form: Form): string {
   return words.replace(/veintiuno$/, 'veintiún').replace(/uno$/, 'un')
 }
 
+/** Joins "mil" with the hundreds, because the speech model tends to pause between them. */
 function cardinal(n: number, form: Form = 'alone'): string {
   for (const [size, one, many] of LARGE) {
     if (n < size) continue
@@ -104,10 +104,11 @@ function cardinal(n: number, form: Form = 'alone'): string {
   const rest = n % 1000
   const head =
     count === 1 ? 'mil' : `${inflect(belowThousand(count), form === 'f' && count > 199 ? 'f' : 'm')} mil`
-  return head + (rest ? ` ${inflect(belowThousand(rest), form)}` : '')
+  const gap = count === 1 && rest >= 100 ? '' : ' '
+  return head + (rest ? `${gap}${inflect(belowThousand(rest), form)}` : '')
 }
 
-const { whole, amount } = createReader(ONES, cardinal, 'coma')
+const { whole, amount } = createReader(ONES, cardinal, 'coma', 'punto')
 
 function ordinal(n: number, sign: string): string {
   const words = ORDINALS[n - 1]
@@ -126,20 +127,28 @@ function time(hour: string, minute = '00'): string {
 }
 
 function measure(digits: string, magnitude: string | undefined, unit: string): string {
-  const [one, many] = UNITS[unit]
+  const currency = unit.startsWith(CURRENCY_MARK) ? unit.slice(CURRENCY_MARK.length) : null
+  const names = currency ? CURRENCIES[currency] : UNITS[unit]
+  if (!names) return magnitude ? `${amount(digits, 'm')} ${magnitude}` : amount(digits)
+  const [one, many, cent] = names
   if (magnitude) return `${amount(digits, 'm')} ${magnitude}${magnitude === 'mil' ? '' : ' de'} ${many}`
-  const [integer, fraction] = digits.split(',')
-  const name = digits === '1' || (integer === '1' && fraction?.length === 2) ? one : many
-  const form = unit === '%' ? 'alone' : unit === '£' ? 'f' : 'm'
-  if (!/[€$£]/.test(unit) || fraction?.length !== 2) return `${amount(digits, form)} ${name}`
+  const [integer, fraction] = digits.split(/[.,]/)
+  const isPrice = cent && fraction?.length === 2
+  const name = digits === '1' || (integer === '1' && isPrice) ? one : many
+  const form = unit === '%' ? 'alone' : currency === 'libra' ? 'f' : 'm'
+  if (!isPrice) return `${amount(digits, form)} ${name}`
   const cents = Number(fraction)
-  if (Number(integer) === 0) return `${cardinal(cents, 'm')} céntimo${cents > 1 ? 's' : ''}`
+  if (Number(integer) === 0) return `${cardinal(cents, 'm')} ${cent}${cents === 1 ? '' : 's'}`
   return `${whole(integer, form)} ${name}${cents ? ` con ${cardinal(cents)}` : ''}`
 }
 
 /** Writes numbers and abbreviations in Spanish text the way they are spoken. */
-export function spellSpanish(text: string): string {
-  let out = normalizeDigits(abbreviations(text), '.\u00a0\u202f ')
+export function spellSpanish(
+  text: string,
+  currencies: SpanishCurrencies = { dollar: null, bs: null, letter: null },
+): string {
+  let out = normalizeDigits(abbreviations(normalizeCurrencies(text, currencies)), '.\u00a0\u202f ')
+    .replace(APOSTROPHE_GROUPS, (match) => match.replace(/\D/g, ''))
     .replace(COMMA_GROUPS, (match) => match.replaceAll(',', ''))
     .replace(DATE, (match: string, day: string, _: string, month: string, year: string) => {
       const name = MONTHS[Number(month) - 1]
@@ -155,7 +164,8 @@ export function spellSpanish(text: string): string {
     .replace(RANGE, ' a ')
     .replace(CENTURY, (_, roman: string) => ordinal(romanValue(roman.toUpperCase()), 'º'))
     .replace(ORDINAL, (_, digits: string, sign: string) => ordinal(Number(digits), sign))
-  out = replaceMeasures(out, MAGNITUDE, measure)
+  out = replaceMeasures(out, MAGNITUDE, measure, `${CURRENCY_MARK}\\p{L}+`)
+    .replace(LEFTOVER_MARK, '')
     .replace(DOTTED, ' punto ')
     .replace(
       NUMBER,

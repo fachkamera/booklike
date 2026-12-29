@@ -223,12 +223,12 @@ export const TTS_MODELS = {
     base: 'models/es/',
     temperature: 0.2,
     files: {
-      manifest: { name: 'manifest.json', bytes: 5_339 },
+      manifest: { name: 'manifest.json', bytes: 5_207 },
       textEmbeddings: { name: 'text_embeddings.f16', bytes: 8_194_048 },
       flowLmMain: { name: 'flow_lm_main_int8.onnx', bytes: 76_063_483 },
       flowLmFlow: { name: 'flow_lm_flow_int8.onnx', bytes: 9_967_719 },
       mimiDecoder: { name: 'mimi_decoder_int8.onnx', bytes: 22_688_110 },
-      voice: { name: 'voices/lola.f16', bytes: 2_727_936 },
+      voice: { name: 'voices/cml-4747.f16', bytes: 4_153_344 },
     },
   },
   it: {
@@ -324,6 +324,12 @@ export const TTS_KEEP_SILENCE_SECONDS = 0.05
 
 /** Fade (seconds) applied to the edges of each chunk to avoid clicks. */
 export const TTS_FADE_SECONDS = 0.005
+
+/** Mentions of a country or its currency that an article needs before they decide what "$" stands for. */
+export const TTS_CURRENCY_MIN_MENTIONS = 2
+
+/** How many times more often than dollar countries peso countries must be mentioned to decide, and vice versa. */
+export const TTS_CURRENCY_DOMINANCE = 2
 
 /** Range in which a bare 4-digit number is spoken as a year. */
 export const TTS_YEAR_MIN = 1100

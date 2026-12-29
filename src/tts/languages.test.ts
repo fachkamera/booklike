@@ -10,6 +10,7 @@ const LANGUAGES: Record<string, { spell: (text: string) => string; cases: [strin
   French: {
     spell: spellFrench,
     cases: [
+      ['3.5 % et 2.50 €', 'trois point cinq pour cent et deux euros cinquante'],
       [
         '71, 80, 81, 91 et 99',
         'soixante et onze, quatre-vingts, quatre-vingt-un, quatre-vingt-onze et quatre-vingt-dix-neuf',
@@ -33,10 +34,10 @@ const LANGUAGES: Record<string, { spell: (text: string) => string; cases: [strin
     ],
   },
   Spanish: {
-    spell: spellSpanish,
+    spell: (text) => spellSpanish(text, { bs: 'boliviano', dollar: 'dólar', letter: null }),
     cases: [
       ['16, 21, 31, 100, 101', 'dieciséis, veintiuno, treinta y uno, cien, ciento uno'],
-      ['En 1998 y en 2026.', 'En mil novecientos noventa y ocho y en dos mil veintiséis.'],
+      ['En 1998 y en 2026.', 'En milnovecientos noventa y ocho y en dos mil veintiséis.'],
       ['200 personas, 500 libros, 21 páginas', 'doscientas personas, quinientos libros, veintiuna páginas'],
       ['1 día, 1 hora, 21 días', 'un día, una hora, veintiún días'],
       ['12.500 votos, 1.000.001', 'doce mil quinientos votos, un millón uno'],
@@ -47,6 +48,19 @@ const LANGUAGES: Record<string, { spell: (text: string) => string; cases: [strin
       ['el 1.er piso, la 2.ª vez', 'el primer piso, la segunda vez'],
       ['a las 14:30, a la 1:00, 20:15 h', 'a las catorce treinta, a la una, veinte quince horas'],
       ['2,50 €, $5 millones', 'dos euros con cincuenta, cinco millones de dólares'],
+      [
+        'La Paz destina Bs 100 millones para atender emergencias',
+        'La Paz destina cien millones de bolivianos para atender emergencias',
+      ],
+      [
+        'Bs. 1.500, Bs.1, 20 Bs, Bs 2,50',
+        'milquinientos bolivianos, un boliviano, veinte bolivianos, dos bolivianos con cincuenta',
+      ],
+      ['3 millones de Bs, Bs 20 mil', 'tres millones de bolivianos, veinte mil bolivianos'],
+      [
+        'S/ 3.500, 50 USD, USD 2 millones',
+        'tres mil quinientos soles, cincuenta dólares, dos millones de dólares',
+      ],
       ['120 km/h, 1 kg', 'ciento veinte kilómetros por hora, un kilogramo'],
       ['El Sr. López, p. ej., en EE. UU.', 'El señor López, por ejemplo, en Estados Unidos'],
       ['en 2001 fue', 'en dos mil uno fue'],
@@ -55,6 +69,7 @@ const LANGUAGES: Record<string, { spell: (text: string) => string; cases: [strin
   Italian: {
     spell: spellItalian,
     cases: [
+      ['10.9%', 'dieci punto nove per cento'],
       ['21, 23, 28, 108, 180', 'ventuno, ventitré, ventotto, centotto, centottanta'],
       ['Nel 1998 e nel 2026.', 'Nel millenovecentonovantotto e nel duemilaventisei.'],
       ['12.500 voti, 21.000', 'dodicimilacinquecento voti, ventunmila'],
@@ -77,6 +92,7 @@ const LANGUAGES: Record<string, { spell: (text: string) => string; cases: [strin
   Portuguese: {
     spell: spellPortuguese,
     cases: [
+      ['10.9%', 'dez ponto nove por cento'],
       ['16, 17, 19, 100, 123', 'dezesseis, dezessete, dezenove, cem, cento e vinte e três'],
       ['Em 1998 e em 2026.', 'Em mil novecentos e noventa e oito e em dois mil e vinte e seis.'],
       ['1.500 votos, 1.234', 'mil e quinhentos votos, mil duzentos e trinta e quatro'],
@@ -94,6 +110,7 @@ const LANGUAGES: Record<string, { spell: (text: string) => string; cases: [strin
   Dutch: {
     spell: spellDutch,
     cases: [
+      ['10.9%', 'tien punt negen procent'],
       ['21, 22, 33, 101', 'eenentwintig, tweeëntwintig, drieëndertig, honderdeen'],
       ['In 1998 en 2026.', 'In negentienhonderdachtennegentig en tweeduizend zesentwintig.'],
       ['12.500 stemmen, 1 dag', 'twaalfduizend vijfhonderd stemmen, één dag'],

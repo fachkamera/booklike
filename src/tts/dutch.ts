@@ -108,7 +108,7 @@ function cardinal(n: number, form: Form = 'alone'): string {
   return `${count === 1 ? '' : cardinal(count)}duizend${rest ? ` ${cardinal(rest)}` : ''}`
 }
 
-const { whole, amount } = createReader(ONES, (n, form) => cardinal(n, form), 'komma')
+const { whole, amount } = createReader(ONES, (n, form) => cardinal(n, form), 'komma', 'punt')
 
 const spoken = (digits: string) => (digits === '1' ? 'één' : amount(digits))
 
@@ -128,7 +128,7 @@ function time(hour: string, minute: string): string {
 function measure(digits: string, magnitude: string | undefined, unit: string): string {
   const name = UNITS[unit]
   if (magnitude) return `${spoken(digits)} ${magnitude} ${name}`
-  const [integer, fraction] = digits.split(',')
+  const [integer, fraction] = digits.split(/[.,]/)
   if (!/[€$£]/.test(unit) || fraction?.length !== 2)
     return `${spoken(digits)} ${digits === '1' ? name.replace('graden', 'graad') : name}`
   const cents = Number(fraction)

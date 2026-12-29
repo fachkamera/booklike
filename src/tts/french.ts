@@ -107,7 +107,7 @@ function cardinal(n: number, form: Form = 'alone'): string {
   return head + (rest ? ` ${belowThousand(rest)}` : '')
 }
 
-const { whole, amount } = createReader(ONES, cardinal, 'virgule')
+const { whole, amount } = createReader(ONES, cardinal, 'virgule', 'point')
 
 function ordinal(n: number, isFeminine: boolean): string {
   if (n === 1) return isFeminine ? 'première' : 'premier'
@@ -125,7 +125,7 @@ function time(hour: string, minute = '00'): string {
 
 function measure(digits: string, magnitude: string | undefined, unit: string): string {
   const [one, many] = UNITS[unit]
-  const [integer, fraction] = digits.split(',')
+  const [integer, fraction] = digits.split(/[.,]/)
   const name = Number(integer) < 2 ? one : many
   const form = unit === '£' ? 'f' : 'm'
   if (magnitude) {

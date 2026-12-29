@@ -1,6 +1,6 @@
 import * as ort from 'onnxruntime-web/wasm'
 import { loadPocketTts, type PocketFiles, type PocketTts } from './pocket'
-import type { PlayerToWorker, WorkerToPlayer } from './protocol'
+import type { PlayerToWorker, SpeechOptions, WorkerToPlayer } from './protocol'
 import { toSpoken } from './spoken'
 import { createStretcher } from './stretch'
 import {
@@ -85,7 +85,7 @@ async function getEngine(lang: TtsLanguage): Promise<PocketTts> {
 let currentJob = 0
 let queue = Promise.resolve()
 
-async function speak(job: number, lang: TtsLanguage, text: string, isRaw: boolean): Promise<void> {
+async function speak(job: number, text: string, { lang, isRaw, currencies }: SpeechOptions): Promise<void> {
   if (job !== currentJob) return
   try {
     const { sampleRate, synthesize } = await getEngine(lang)
@@ -99,7 +99,7 @@ async function speak(job: number, lang: TtsLanguage, text: string, isRaw: boolea
       send({ type: 'audio', job, samples, sampleRate }, [samples.buffer])
     }
     await synthesize(
-      isRaw ? text : toSpoken[lang](text),
+      isRaw ? text : toSpoken[lang](text, currencies),
       (samples) => emit(stretcher.push(samples)),
       isCancelled,
     )
@@ -119,7 +119,7 @@ self.onmessage = ({ data }: MessageEvent<PlayerToWorker>) => {
     currentJob = 0
     return
   }
-  const { job, lang, text, isRaw } = data
+  const { job, text } = data
   currentJob = job
-  queue = queue.then(() => speak(job, lang, text, isRaw))
+  queue = queue.then(() => speak(job, text, data))
 }

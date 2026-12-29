@@ -110,7 +110,7 @@ function cardinal(n: number, form: Form = 'alone'): string {
   return head + (rest ? join(rest) + inflect(belowThousand(rest), form) : '')
 }
 
-const { whole, amount } = createReader(ONES, cardinal, 'vírgula')
+const { whole, amount } = createReader(ONES, cardinal, 'vírgula', 'ponto')
 
 function ordinal(n: number, isFeminine: boolean): string {
   const words = [ORDINAL_TENS[Math.floor(n / 10)], ORDINALS[(n % 10) - 1]].filter((w) => w && w !== '-')
@@ -132,7 +132,7 @@ function time(hour: string, minute = '00'): string {
 function measure(digits: string, magnitude: string | undefined, unit: string): string {
   const [one, many] = UNITS[unit]
   if (magnitude) return `${amount(digits)} ${magnitude}${magnitude === 'mil' ? '' : ' de'} ${many}`
-  const [integer, fraction] = digits.split(',')
+  const [integer, fraction] = digits.split(/[.,]/)
   const name = Number(integer) < 2 ? one : many
   const form = unit === '£' ? 'f' : 'm'
   if (!/[€$£]/.test(unit) || fraction?.length !== 2) return `${amount(digits, form)} ${name}`

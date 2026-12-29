@@ -7,7 +7,7 @@ const MAX_DIGITS = 15
 const ROMAN: Record<string, number> = { I: 1, V: 5, X: 10 }
 const UNIT_NAMES = ['km/h', 'km²', 'm²', 'km', 'cm', 'mm', 'm', 'kg', 'g']
 
-const AMOUNT = String.raw`(?<![\d.,])\d+(?:,\d+)?(?![.,]?\d)`
+const AMOUNT = String.raw`(?<![\d.,])\d+(?:[.,]\d+)?(?![.,]?\d)`
 const UNIT = String.raw`(?:%|€|\$|£|°C|°|(?:${UNIT_NAMES.join('|')})(?![\p{L}\p{N}]))`
 
 /** Matches day, separator, month and year. */
@@ -36,33 +36,34 @@ export function normalizeDigits(text: string, separators: string): string {
     )
 }
 
-export function createReader(ones: string[], cardinal: Cardinal, comma: string) {
+export function createReader(ones: string[], cardinal: Cardinal, comma: string, point: string) {
   const digitByDigit = (digits: string) => Array.from(digits, (d) => ones[Number(d)]).join(' ')
   const whole = (digits: string, form: Form = 'alone') =>
     /^0\d/.test(digits) || digits.length > MAX_DIGITS ? digitByDigit(digits) : cardinal(Number(digits), form)
   const amount = (text: string, form: Form = 'alone') => {
-    const [integer, fraction] = text.split(',')
+    const [integer, fraction] = text.split(/[.,]/)
     if (!fraction) return whole(integer, form)
     const decimals = /^[1-9]\d?$/.test(fraction) ? cardinal(Number(fraction)) : digitByDigit(fraction)
-    return `${whole(integer)} ${comma} ${decimals}`
+    return `${whole(integer)} ${text.includes('.') ? point : comma} ${decimals}`
   }
   return { whole, amount }
 }
 
-/** Replaces amounts with a unit or currency symbol before or after them. */
+/** Replaces amounts with a unit or currency symbol before or after them. `currencies` is a pattern of extra symbols. */
 export function replaceMeasures(
   text: string,
   magnitude: string,
   say: (digits: string, magnitude: string | undefined, unit: string) => string,
+  currencies = '(?!)',
 ): string {
   const scale = String.raw`(?:\s?(${magnitude})(?!\p{L}))?`
   return text
     .replace(
-      new RegExp(String.raw`(R\$|(?:US)?\$|[€£])\s?(${AMOUNT})${scale}`, 'gu'),
-      (_, unit: string, digits: string, large?: string) => say(digits, large, unit.replace('US', '')),
+      new RegExp(String.raw`((?<!\p{L})(?:${currencies})|R\$|(?:US)?\$|[€£])\s?(${AMOUNT})${scale}`, 'gu'),
+      (_, unit: string, digits: string, large?: string) => say(digits, large, unit.replace('US$', '$')),
     )
     .replace(
-      new RegExp(String.raw`(${AMOUNT})${scale}\s?(${UNIT})`, 'gu'),
+      new RegExp(String.raw`(${AMOUNT})${scale}\s?((?:${currencies})(?!\p{L})|${UNIT})`, 'gu'),
       (_, digits: string, large: string | undefined, unit: string) => say(digits, large, unit),
     )
 }
@@ -76,5 +77,6 @@ export function tidy(text: string): string {
   return text
     .replace(/ {2,}/g, ' ')
     .replace(/ (?=[.,;:!?)\u201d\u2019-])/g, '')
+    .replace(/(?<=\() /g, '')
     .trim()
 }

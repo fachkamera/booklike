@@ -1,5 +1,5 @@
 import { TTS_PORT, type PlayerToReader, type PlayerToWorker, type ReaderToPlayer } from './protocol'
-import type { SpokenSentence, WorkerToPlayer } from './protocol'
+import type { SpeechOptions, SpokenSentence, WorkerToPlayer } from './protocol'
 import {
   TTS_BLOCK_PAUSE_SECONDS,
   TTS_BUFFER_SECONDS,
@@ -8,7 +8,6 @@ import {
   TTS_SENTENCE_PAUSE_SECONDS,
   TTS_START_DELAY_SECONDS,
   TTS_TICK_MS,
-  type TtsLanguage,
 } from '../config'
 
 interface Utterance {
@@ -19,9 +18,8 @@ interface Utterance {
 
 interface Session {
   port: chrome.runtime.Port
-  lang: TtsLanguage
+  options: SpeechOptions
   sentences: SpokenSentence[]
-  isRaw: boolean
   audio: AudioContext
   next: number
   job: number | null
@@ -53,7 +51,7 @@ function fill(s: Session): void {
   if (s.scheduledUntil - s.audio.currentTime > TTS_BUFFER_SECONDS) return
   s.job = ++lastJob
   s.synthesizing = null
-  toWorker({ type: 'speak', job: s.job, lang: s.lang, text: s.sentences[s.next].text, isRaw: s.isRaw })
+  toWorker({ type: 'speak', job: s.job, text: s.sentences[s.next].text, ...s.options })
 }
 
 function tick(): void {
@@ -135,19 +133,17 @@ worker.onerror = (e) => {
 
 function start(
   port: chrome.runtime.Port,
-  lang: TtsLanguage,
   sentences: SpokenSentence[],
   index: number,
-  isRaw: boolean,
+  options: SpeechOptions,
 ): void {
   const previous = session?.port
   endSession()
   if (previous && previous !== port) reply(previous, { type: 'interrupted' })
   session = {
     port,
-    lang,
+    options,
     sentences,
-    isRaw,
     audio: new AudioContext(),
     next: index,
     job: null,
@@ -166,8 +162,10 @@ chrome.runtime.onConnect.addListener((port) => {
   clearTimeout(unloadTimer)
   ports.add(port)
   port.onMessage.addListener((msg: ReaderToPlayer) => {
-    if (msg.type === 'start') start(port, msg.lang, msg.sentences, msg.index, msg.isRaw)
-    else if (session?.port !== port) return
+    if (msg.type === 'start') {
+      const { lang, isRaw, currencies } = msg
+      start(port, msg.sentences, msg.index, { lang, isRaw, currencies })
+    } else if (session?.port !== port) return
     else if (msg.type === 'pause') void session.audio.suspend()
     else if (msg.type === 'stop') endSession()
     else void session.audio.resume()
