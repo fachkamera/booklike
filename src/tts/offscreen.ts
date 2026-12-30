@@ -163,8 +163,8 @@ chrome.runtime.onConnect.addListener((port) => {
   ports.add(port)
   port.onMessage.addListener((msg: ReaderToPlayer) => {
     if (msg.type === 'start') {
-      const { lang, isRaw, currencies } = msg
-      start(port, msg.sentences, msg.index, { lang, isRaw, currencies })
+      const { lang, isRaw, hints } = msg
+      start(port, msg.sentences, msg.index, { lang, isRaw, hints })
     } else if (session?.port !== port) return
     else if (msg.type === 'pause') void session.audio.suspend()
     else if (msg.type === 'stop') endSession()

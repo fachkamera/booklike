@@ -335,5 +335,8 @@ export const TTS_CURRENCY_DOMINANCE = 2
 export const TTS_YEAR_MIN = 1100
 export const TTS_YEAR_MAX = 2099
 
+/** Two-digit years in dates below this belong to the 2000s, the others to the 1900s. */
+export const TTS_SHORT_YEAR_PIVOT = 50
+
 /** Longest all-caps word that is treated as an acronym when reading aloud. */
 export const TTS_ACRONYM_MAX_LETTERS = 5

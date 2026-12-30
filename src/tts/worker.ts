@@ -95,7 +95,7 @@ async function getEngine(lang: TtsLanguage): Promise<PocketTts> {
 let currentJob = 0
 let queue = Promise.resolve()
 
-async function speak(job: number, text: string, { lang, isRaw, currencies }: SpeechOptions): Promise<void> {
+async function speak(job: number, text: string, { lang, isRaw, hints }: SpeechOptions): Promise<void> {
   if (job !== currentJob) return
   try {
     const { sampleRate, synthesize } = await getEngine(lang)
@@ -109,7 +109,7 @@ async function speak(job: number, text: string, { lang, isRaw, currencies }: Spe
       send({ type: 'audio', job, samples, sampleRate }, [samples.buffer])
     }
     await synthesize(
-      isRaw ? text : toSpoken[lang](text, currencies),
+      isRaw ? text : toSpoken[lang](text, hints),
       (samples) => emit(stretcher.push(samples)),
       isCancelled,
     )

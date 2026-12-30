@@ -17,6 +17,16 @@ void test('keeps abbreviations, initials and decimals together', () => {
   assert.deepEqual(split('He moved to the U.S. Army base.'), ['He moved to the U.S. Army base.'])
 })
 
+void test('keeps English dates together', () => {
+  for (const text of [
+    'The residence by Jan. 10, 2027.',
+    'In Sept. 2024 it rained.',
+    'On Sat. Mar. 3 he left.',
+  ])
+    assert.deepEqual(split(text), [text])
+  assert.deepEqual(split('It ended in Dec. The next began.'), ['It ended in Dec.', 'The next began.'])
+})
+
 void test('keeps text that ends in an abbreviation', () => {
   assert.deepEqual(split('See Smith vs.'), ['See Smith vs.'])
 })

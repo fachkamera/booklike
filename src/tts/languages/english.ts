@@ -87,7 +87,7 @@ const END = String.raw`(?![\p{L}\p{N}_$€£°]|[.,:/\-\u2013]\d)`
 const YEAR_RANGE = new RegExp(String.raw`${START}(\d{4})-(\d{4})(?!-)${END}`, 'gu')
 const CURRENCY_RANGE = new RegExp(String.raw`([$€£])(${AMOUNT})\s?\u2013\s?\1?(?=\d)`, 'gu')
 const RANGE = /(?<=\d%?)\s?\u2013\s?(?=[$€£]?\d)/gu
-const SENTENCE_END = String.raw`(?=["')\]\u201d\u2019]*(?:\s*$|\s+["'(\u201c\u2018]*\p{Lu}))`
+export const SENTENCE_END = String.raw`(?=["')\]\u201d\u2019]*(?:\s*$|\s+["'(\u201c\u2018]*\p{Lu}))`
 const UNIT_END = String.raw`(?![\p{L}\p{N}]|[/.]\p{L})`
 const STOP = String.raw`(?:(?<stop>\.${SENTENCE_END})|\.)?`
 const SCALE = String.raw`(?:\s(?:thousand|million|billion|trillion))`

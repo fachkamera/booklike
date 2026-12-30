@@ -12,6 +12,11 @@ const GERMAN_ORDINAL = /(?:^|[^\d.,])\d{1,2}\.\s*$/
 const GERMAN_SENTENCE_START =
   /^(?:Das|Der|Die|Den|Dem|Ein|Eine|Er|Sie|Es|Ich|Wir|Ihr|In|Im|Am|An|Auf|Bei|Mit|Nach|Und|Aber|Doch|Dann|Da|Dabei|Damit|Dazu|Danach|Dort|So|Auch|Als|Wenn|Weil|Was|Wer|Wie|Für|Zu|Zum|Zur|Seit|Heute|Nun|Jetzt)(?!\p{L})/u
 
+const ENGLISH_MONTH = /(?:^|[^\p{L}\p{N}])(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\.\s*$/u
+const ENGLISH_WEEKDAY = /(?:^|[^\p{L}\p{N}])(?:Mon|Tues?|Wed|Thu(?:rs?)?|Fri|Sat|Sun)\.\s*$/u
+const ENGLISH_DATE =
+  /^(?:Jan|Feb|Mar|Apr|May|June?|July?|Aug|Sept?|Oct|Nov|Dec|January|February|March|April|August|September|October|November|December)(?!\p{L})/u
+
 export interface TextSpan {
   start: number
   end: number
@@ -24,7 +29,11 @@ export function splitSentences(text: string, lang = 'en'): TextSpan[] {
     'u',
   )
   const continues = (raw: string, rest: string) =>
-    abbreviation.test(raw) || (lang === 'de' && GERMAN_ORDINAL.test(raw) && !GERMAN_SENTENCE_START.test(rest))
+    abbreviation.test(raw) ||
+    (lang === 'en' &&
+      ((ENGLISH_MONTH.test(raw) && /^\d/.test(rest)) ||
+        (ENGLISH_WEEKDAY.test(raw) && ENGLISH_DATE.test(rest)))) ||
+    (lang === 'de' && GERMAN_ORDINAL.test(raw) && !GERMAN_SENTENCE_START.test(rest))
   const spans: TextSpan[] = []
   let open = -1
   for (const { segment, index } of new Intl.Segmenter(lang, { granularity: 'sentence' }).segment(text)) {

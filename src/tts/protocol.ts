@@ -1,4 +1,4 @@
-import type { SpanishCurrencies } from './languages/spanishCurrency'
+import type { SpeechHints } from './languages'
 import type { TtsLanguage } from '../config'
 
 export const TTS_PORT = 'booklike-tts'
@@ -11,7 +11,7 @@ export interface SpokenSentence {
 export interface SpeechOptions {
   lang: TtsLanguage
   isRaw: boolean
-  currencies?: SpanishCurrencies
+  hints: SpeechHints
 }
 
 export type ReaderToPlayer =

@@ -1,5 +1,7 @@
 import type { createPagination } from './pagination'
 import { splitSentences } from '../sentences'
+import type { SpeechHints } from '../tts/languages'
+import { detectDateOrder } from '../tts/languages/englishDates'
 import { detectCurrencies } from '../tts/languages/spanishCurrency'
 import { TTS_PORT, type PlayerToReader, type ReaderToPlayer, type SpokenSentence } from '../tts/protocol'
 import { PANEL_GAP_PX, TTS_DETECT_CHARS, TTS_MODELS, type TtsLanguage } from '../config'
@@ -82,10 +84,11 @@ export async function setupListen(deps: {
   const detected = await detectLanguage(container.textContent, deps.lang)
   if (!detected) return
   const lang: TtsLanguage = detected
-  const currencies =
-    lang === 'es'
-      ? detectCurrencies(container.textContent, new URL(deps.sourceUrl).hostname, deps.lang)
-      : undefined
+  const context = [container.textContent, new URL(deps.sourceUrl).hostname, deps.lang] as const
+  const hints: SpeechHints = {
+    currencies: lang === 'es' ? detectCurrencies(...context) : undefined,
+    dateOrder: lang === 'en' ? detectDateOrder(...context) : undefined,
+  }
 
   const button = doc.getElementById('btnListen')!
   const progress = doc.getElementById('listenProgress')!
@@ -212,7 +215,7 @@ export async function setupListen(deps: {
         sentences: spoken,
         index,
         isRaw,
-        currencies,
+        hints,
       } satisfies ReaderToPlayer)
     } catch (err) {
       console.error('[BookLike] Speech error:', err) // eslint-disable-line no-console
