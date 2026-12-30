@@ -1,7 +1,8 @@
 /*
  * SentencePiece unigram tokenizer with byte fallback.
- * Adapted from https://github.com/ken107/piper-browser-extension (MIT, (c) 2024 Sarsa Parilla),
+ * Adapted from https://github.com/Read-Aloud/piper-browser-extension/tree/pockettts (MIT, (c) 2024 Sarsa Parilla),
  * itself adapted from https://github.com/vlapky/pocket-tts-js (MIT, (c) 2026 vlapky).
+ * License texts: THIRD_PARTY_LICENSES.txt
  */
 const SPACE = '\u2581'
 const UNK_PENALTY = 10

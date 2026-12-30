@@ -34,11 +34,13 @@ const writeManifest = (manifest: Manifest) => {
 rmSync('dist', { recursive: true, force: true })
 cpSync('src/assets', 'dist', { recursive: true })
 writeManifest(readManifest())
+cpSync('THIRD_PARTY_LICENSES.txt', 'dist/THIRD_PARTY_LICENSES.txt')
 cpSync('src/reader.html', 'dist/reader.html')
 cpSync('src/options.html', 'dist/options.html')
 if (isFirefox) {
   rmSync('dist/tts', { recursive: true, force: true })
 } else {
+  cpSync('THIRD_PARTY_LICENSES_ONNXRUNTIME.txt', 'dist/THIRD_PARTY_LICENSES_ONNXRUNTIME.txt')
   cpSync('src/tts/offscreen.html', 'dist/tts/offscreen.html')
   if (!isProd && existsSync('tts-models')) cpSync('tts-models', 'dist/tts/models', { recursive: true })
   cpSync('node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm', 'dist/tts/ort.wasm')

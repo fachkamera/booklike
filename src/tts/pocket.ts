@@ -1,10 +1,13 @@
 /*
  * Pocket TTS inference on onnxruntime-web.
- * Adapted from https://github.com/ken107/piper-browser-extension (MIT, (c) 2024 Sarsa Parilla).
+ * Adapted from https://github.com/Read-Aloud/piper-browser-extension/tree/pockettts (MIT, (c) 2024 Sarsa Parilla),
+ * itself based on https://huggingface.co/spaces/KevinAHM/pocket-tts-web (Apache 2.0, KevinAHM).
+ * License texts: THIRD_PARTY_LICENSES.txt
  * Model: Kyutai Pocket TTS (CC BY 4.0).
  */
 import * as ort from 'onnxruntime-web/wasm'
 import { createTokenizer } from './sentencepiece'
+import { splitToFit } from './split'
 import {
   TTS_DECODE_FRAMES,
   TTS_FADE_SECONDS,
@@ -116,28 +119,6 @@ const breathe = () =>
     }
     port2.postMessage(null)
   })
-
-function pack(pieces: string[], fits: (s: string) => boolean, split: (s: string) => string[]): string[] {
-  const out: string[] = []
-  let current = ''
-  for (const piece of pieces) {
-    const joined = current ? `${current} ${piece}` : piece
-    if (fits(joined)) {
-      current = joined
-      continue
-    }
-    if (current) out.push(current)
-    current = ''
-    if (fits(piece)) current = piece
-    else out.push(...split(piece))
-  }
-  if (current) out.push(current)
-  return out
-}
-
-function splitToFit(text: string, fits: (s: string) => boolean): string[] {
-  return pack(text.split(/(?<=[,;:])\s+/), fits, (clause) => pack(clause.split(' '), fits, (word) => [word]))
-}
 
 /** Index range of `audio` that is louder than silence, padded by a small margin. */
 function audibleRange(audio: Float32Array, sampleRate: number): [start: number, end: number] | null {
@@ -261,8 +242,8 @@ export async function loadPocketTts(files: PocketFiles, temperature?: number): P
   return {
     sampleRate: md.sample_rate,
     async synthesize(text, onAudio, isCancelled) {
-      const fits = (s: string) => tokenize(s).length <= md.max_tokens_per_chunk
-      for (const chunk of splitToFit(prepareText(text), fits)) {
+      const count = (s: string) => tokenize(s).length
+      for (const chunk of splitToFit(prepareText(text), count, md.max_tokens_per_chunk)) {
         if (isCancelled()) return
         await synthesizeChunk(chunk, onAudio, isCancelled)
       }
