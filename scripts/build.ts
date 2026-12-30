@@ -1,5 +1,5 @@
 import { build, context, type BuildOptions } from 'esbuild'
-import { cpSync, existsSync, rmSync, watch, readFileSync, writeFileSync } from 'fs'
+import { cpSync, rmSync, watch, readFileSync, writeFileSync } from 'fs'
 import { spawn } from 'child_process'
 
 const isProd = process.argv.includes('--prod')
@@ -42,7 +42,6 @@ if (isFirefox) {
 } else {
   cpSync('THIRD_PARTY_LICENSES_ONNXRUNTIME.txt', 'dist/THIRD_PARTY_LICENSES_ONNXRUNTIME.txt')
   cpSync('src/tts/offscreen.html', 'dist/tts/offscreen.html')
-  if (!isProd && existsSync('tts-models')) cpSync('tts-models', 'dist/tts/models', { recursive: true })
   cpSync('node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm', 'dist/tts/ort.wasm')
   cpSync('node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.mjs', 'dist/tts/ort.mjs')
 }

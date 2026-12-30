@@ -181,11 +181,11 @@ export interface TtsModel {
 
 /**
  * Text-to-speech model per language, with file sizes in bytes (for the progress display).
- * Relative bases are served from the extension itself, see `tts-models/` in scripts/build.ts.
+ * Uploaded with scripts/upload-tts.ts. Published files are cached forever: give a changed file a new name.
  */
 export const TTS_MODELS = {
   en: {
-    base: 'models/en/',
+    base: 'https://tts.booklike.app/v1/en/',
     files: {
       manifest: { name: 'manifest.json', bytes: 5_157 },
       textEmbeddings: { name: 'text_embeddings.f16', bytes: 8_194_048 },
@@ -196,7 +196,7 @@ export const TTS_MODELS = {
     },
   },
   de: {
-    base: 'models/de/',
+    base: 'https://tts.booklike.app/v1/de/',
     temperature: 0.2,
     files: {
       manifest: { name: 'manifest.json', bytes: 5_192 },
@@ -208,7 +208,7 @@ export const TTS_MODELS = {
     },
   },
   fr: {
-    base: 'models/fr/',
+    base: 'https://tts.booklike.app/v1/fr/',
     temperature: 0.2,
     files: {
       manifest: { name: 'manifest.json', bytes: 5_318 },
@@ -220,7 +220,7 @@ export const TTS_MODELS = {
     },
   },
   es: {
-    base: 'models/es/',
+    base: 'https://tts.booklike.app/v1/es/',
     temperature: 0.2,
     files: {
       manifest: { name: 'manifest.json', bytes: 5_207 },
@@ -232,7 +232,7 @@ export const TTS_MODELS = {
     },
   },
   it: {
-    base: 'models/it/',
+    base: 'https://tts.booklike.app/v1/it/',
     temperature: 0.2,
     files: {
       manifest: { name: 'manifest.json', bytes: 5_325 },
@@ -244,7 +244,7 @@ export const TTS_MODELS = {
     },
   },
   pt: {
-    base: 'models/pt/',
+    base: 'https://tts.booklike.app/v1/pt/',
     temperature: 0.2,
     files: {
       manifest: { name: 'manifest.json', bytes: 5_195 },
@@ -256,7 +256,7 @@ export const TTS_MODELS = {
     },
   },
   nl: {
-    base: 'models/nl/',
+    base: 'https://tts.booklike.app/v1/nl/',
     temperature: 0.2,
     files: {
       manifest: { name: 'manifest.json', bytes: 5_299 },
@@ -274,8 +274,8 @@ export type TtsLanguage = keyof typeof TTS_MODELS
 /** Characters of the article used to detect its language. */
 export const TTS_DETECT_CHARS = 2000
 
-/** Cache Storage key of the downloaded model. Bump when the model files change. */
-export const TTS_MODEL_CACHE = 'booklike-tts-3'
+/** Cache Storage key of the downloaded models. Files no longer listed in TTS_MODELS are evicted one by one. */
+export const TTS_MODEL_CACHE = 'booklike-tts'
 
 /** CPU threads for speech synthesis. More than 2 adds little speed. */
 export const TTS_THREADS = 2

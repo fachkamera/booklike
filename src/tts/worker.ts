@@ -34,17 +34,27 @@ async function download(url: string, onBytes: (count: number) => void): Promise<
   return new Uint8Array(await new Blob(parts).arrayBuffer())
 }
 
-async function loadEngine(lang: TtsLanguage): Promise<PocketTts> {
-  const { base, files, temperature }: TtsModel = TTS_MODELS[lang]
+async function openModelCache(): Promise<Cache> {
   for (const key of await caches.keys()) if (key !== TTS_MODEL_CACHE) await caches.delete(key)
   const cache = await caches.open(TTS_MODEL_CACHE)
+  const current = new Set(
+    Object.values<TtsModel>(TTS_MODELS).flatMap(({ base, files }) =>
+      Object.values(files).map(({ name }) => base + name),
+    ),
+  )
+  for (const request of await cache.keys()) if (!current.has(request.url)) await cache.delete(request)
+  return cache
+}
+
+async function loadEngine(lang: TtsLanguage): Promise<PocketTts> {
+  const { base, files, temperature }: TtsModel = TTS_MODELS[lang]
+  const cache = await openModelCache()
   const total = Object.values(files).reduce((sum, { bytes }) => sum + bytes, 0)
   let loaded = 0
   const entries = await Promise.all(
     Object.entries(files).map(async ([key, { name, bytes }]) => {
-      const url = new URL(base + name, self.location.href).href
-      const isRemote = url.startsWith('https:')
-      const cached = isRemote && (await cache.match(url))
+      const url = base + name
+      const cached = await cache.match(url)
       if (cached) {
         loaded += bytes
         return [key, new Uint8Array(await cached.arrayBuffer())] as const
@@ -54,7 +64,7 @@ async function loadEngine(lang: TtsLanguage): Promise<PocketTts> {
         send({ type: 'progress', loaded, total })
       })
       if (data.length !== bytes) throw new Error(`Voice download incomplete (${name})`)
-      if (isRemote) await cache.put(url, new Response(data))
+      await cache.put(url, new Response(data))
       return [key, data] as const
     }),
   )
