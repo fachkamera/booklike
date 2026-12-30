@@ -346,6 +346,9 @@ function bindKeyboardNavigation(
     } else if (e.key === '-' || e.key === '_') {
       e.preventDefault()
       stepFontSize(-1)
+    } else if (e.key.toLowerCase() === 'p') {
+      e.preventDefault()
+      if (!e.repeat) doc.getElementById('btnListen')?.click()
     } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') {
       e.preventDefault()
       pagination.goNext()

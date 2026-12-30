@@ -95,6 +95,7 @@ export async function setupListen(deps: {
   const progressBar = doc.getElementById('listenProgressBar')!
   const progressText = doc.getElementById('listenProgressText')!
   button.classList.replace('hidden', 'flex')
+  doc.getElementById('listenShortcut')?.classList.remove('hidden')
   menu.style.setProperty('--menu-items', '8')
 
   let state: ListenState = 'idle'
