@@ -14,6 +14,7 @@ import {
   TTS_FIRST_DECODE_FRAMES,
   TTS_KEEP_SILENCE_SECONDS,
   TTS_SILENCE_LEVEL,
+  type TtsModel,
 } from '../config'
 
 type State = Record<string, ort.Tensor>
@@ -131,7 +132,10 @@ function audibleRange(audio: Float32Array, sampleRate: number): [start: number, 
   return [Math.max(0, first - margin), Math.min(audio.length, last + margin)]
 }
 
-export async function loadPocketTts(files: PocketFiles, temperature?: number): Promise<PocketTts> {
+export async function loadPocketTts(
+  files: PocketFiles,
+  { temperature, maxClauseTokens }: Pick<TtsModel, 'temperature' | 'maxClauseTokens'> = {},
+): Promise<PocketTts> {
   const md = JSON.parse(new TextDecoder().decode(files.manifest)) as Manifest
   const tokenize = createTokenizer(files.tokenizer)
   const embeddings = decodeFloat16(files.textEmbeddings)
@@ -243,7 +247,8 @@ export async function loadPocketTts(files: PocketFiles, temperature?: number): P
     sampleRate: md.sample_rate,
     async synthesize(text, onAudio, isCancelled) {
       const count = (s: string) => tokenize(s).length
-      for (const chunk of splitToFit(prepareText(text), count, md.max_tokens_per_chunk)) {
+      const chunks = splitToFit(prepareText(text), count, md.max_tokens_per_chunk, maxClauseTokens)
+      for (const chunk of chunks) {
         if (isCancelled()) return
         await synthesizeChunk(chunk, onAudio, isCancelled)
       }

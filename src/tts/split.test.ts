@@ -17,6 +17,11 @@ void test('splits after a closing quote or bracket that follows a comma', () => 
   assert.deepEqual(splitToFit('a b c (d e;) f g h', countWords, 6), ['a b c (d e;)', 'f g h'])
 })
 
+void test('keeps a slightly too long clause whole', () => {
+  assert.deepEqual(splitToFit('a b, c d e f g, h i', countWords, 4, 5), ['a b,', 'c d e f g,', 'h i'])
+  assert.deepEqual(splitToFit('a b c d e f', countWords, 4, 5), ['a b c', 'd e f'])
+})
+
 void test('leaves no stray word when there is no comma', () => {
   assert.deepEqual(splitToFit('a b c d e f g', countWords, 6), ['a b c d', 'e f g'])
 })

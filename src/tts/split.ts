@@ -26,8 +26,11 @@ function packEvenly(pieces: string[], count: CountTokens, max: number): string[]
   return best
 }
 
-/** Splits text into chunks of at most `max` tokens, at commas and the like where possible. */
-export function splitToFit(text: string, count: CountTokens, max: number): string[] {
+/**
+ * Splits text into chunks of at most `max` tokens, at commas and the like where possible.
+ * A single clause may have up to `maxClause` tokens before it is cut.
+ */
+export function splitToFit(text: string, count: CountTokens, max: number, maxClause = max): string[] {
   const out: string[] = []
   let clauses: string[] = []
   const flush = () => {
@@ -40,7 +43,8 @@ export function splitToFit(text: string, count: CountTokens, max: number): strin
       continue
     }
     flush()
-    out.push(...packEvenly(clause.split(' '), count, max))
+    if (count(clause) <= maxClause) out.push(clause)
+    else out.push(...packEvenly(clause.split(' '), count, max))
   }
   flush()
   return out

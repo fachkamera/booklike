@@ -47,7 +47,8 @@ async function openModelCache(): Promise<Cache> {
 }
 
 async function loadEngine(lang: TtsLanguage): Promise<PocketTts> {
-  const { base, files, temperature }: TtsModel = TTS_MODELS[lang]
+  const model: TtsModel = TTS_MODELS[lang]
+  const { base, files } = model
   const cache = await openModelCache()
   const total = Object.values(files).reduce((sum, { bytes }) => sum + bytes, 0)
   let loaded = 0
@@ -71,7 +72,7 @@ async function loadEngine(lang: TtsLanguage): Promise<PocketTts> {
   const tokenizer = new Uint8Array(
     await (await fetch(new URL(`tokenizer.${lang}.model`, self.location.href))).arrayBuffer(),
   )
-  return loadPocketTts({ ...Object.fromEntries(entries), tokenizer } as PocketFiles, temperature)
+  return loadPocketTts({ ...Object.fromEntries(entries), tokenizer } as PocketFiles, model)
 }
 
 let engine: Promise<PocketTts> | null = null

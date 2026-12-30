@@ -173,6 +173,8 @@ export interface TtsModel {
   base: string
   /** Randomness of the speech, overrides the model's default. Lower repeats fewer words but sounds flatter. */
   temperature?: number
+  /** Longest clause (tokens) spoken in one go rather than cut mid-phrase. Defaults to the model's chunk limit. */
+  maxClauseTokens?: number
   files: Record<
     'manifest' | 'textEmbeddings' | 'flowLmMain' | 'flowLmFlow' | 'mimiDecoder' | 'voice',
     { name: string; bytes: number }
@@ -186,6 +188,7 @@ export interface TtsModel {
 export const TTS_MODELS = {
   en: {
     base: 'https://tts.booklike.app/v1/en/',
+    maxClauseTokens: 65,
     files: {
       manifest: { name: 'manifest.json', bytes: 5_157 },
       textEmbeddings: { name: 'text_embeddings.f16', bytes: 8_194_048 },
