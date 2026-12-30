@@ -34,7 +34,7 @@ export function splitToFit(text: string, count: CountTokens, max: number): strin
     out.push(...packEvenly(clauses, count, max))
     clauses = []
   }
-  for (const clause of text.split(/(?<=[,;:])\s+/)) {
+  for (const clause of text.split(/(?<=[,;:]["')\]»]*)\s+/)) {
     if (count(clause) <= max) {
       clauses.push(clause)
       continue

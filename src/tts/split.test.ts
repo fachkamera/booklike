@@ -12,6 +12,11 @@ void test('splits at commas where possible', () => {
   assert.deepEqual(splitToFit('a b c, d e f, g h i', countWords, 6), ['a b c, d e f,', 'g h i'])
 })
 
+void test('splits after a closing quote or bracket that follows a comma', () => {
+  assert.deepEqual(splitToFit('a b c "d e," f g h', countWords, 6), ['a b c "d e,"', 'f g h'])
+  assert.deepEqual(splitToFit('a b c (d e;) f g h', countWords, 6), ['a b c (d e;)', 'f g h'])
+})
+
 void test('leaves no stray word when there is no comma', () => {
   assert.deepEqual(splitToFit('a b c d e f g', countWords, 6), ['a b c d', 'e f g'])
 })
