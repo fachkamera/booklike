@@ -100,6 +100,7 @@ export async function setupListen(deps: {
   let current = 0
   let spokenFraction = 0
   let isFollowing = true
+  let hasFinished = false
   let pagesFlippedWhilePaused = 0
   let isRaw = false
 
@@ -171,7 +172,10 @@ export async function setupListen(deps: {
     } else if (msg.type === 'error') {
       console.error('[BookLike] Speech error:', msg.message) // eslint-disable-line no-console
       finish('Something went wrong. Try again')
-    } else finish()
+    } else {
+      hasFinished = msg.type === 'ended' && isFollowing
+      finish()
+    }
   }
 
   async function connect(): Promise<chrome.runtime.Port> {
@@ -197,6 +201,7 @@ export async function setupListen(deps: {
   async function startAt(index: number): Promise<void> {
     current = index
     spokenFraction = 0
+    hasFinished = false
     setState('loading')
     try {
       const player = await connect()
@@ -227,6 +232,7 @@ export async function setupListen(deps: {
         setState('playing')
       } else void startAt(current)
     } else {
+      if (hasFinished) pagination.autoFlipTo(0)
       sentences = collectSentences(doc, container, lang)
       const index = firstSentenceOnPage()
       if (index < 0) {
@@ -251,6 +257,7 @@ export async function setupListen(deps: {
     doc.body.append(toggle)
   }
   pagination.onUserFlip((delta) => {
+    hasFinished = false
     if (state === 'idle') return
     if (state === 'paused') pagesFlippedWhilePaused += delta
     isFollowing = spokenPage() === pagination.getCurrent()
