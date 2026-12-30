@@ -110,7 +110,7 @@ async function speak(job: number, text: string, { lang, isRaw, hints }: SpeechOp
       send({ type: 'audio', job, samples, sampleRate }, [samples.buffer])
     }
     await synthesize(
-      isRaw ? text : toSpoken[lang](text, hints),
+      isRaw ? text : toSpoken(lang, text, hints),
       (samples) => emit(stretcher.push(samples)),
       isCancelled,
     )

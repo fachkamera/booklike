@@ -1,6 +1,7 @@
 import type { TtsLanguage } from '../../config'
 import type { SpanishCurrencies } from './spanishCurrency'
 import type { DateOrder } from './englishDates'
+import { spellDomains } from './domains'
 import { spellDates } from './englishDates'
 import { spellDutch } from './dutch'
 import { spellFrench } from './french'
@@ -17,8 +18,7 @@ export interface SpeechHints {
   dateOrder?: DateOrder
 }
 
-/** Rewrites text so that the speech model of the language pronounces it correctly. */
-export const toSpoken: Record<TtsLanguage, (text: string, hints: SpeechHints) => string> = {
+const spell: Record<TtsLanguage, (text: string, hints: SpeechHints) => string> = {
   en: (text, { dateOrder }) => spellNumbers(spellDates(respell(text), dateOrder)),
   de: spellGerman,
   fr: spellFrench,
@@ -27,3 +27,7 @@ export const toSpoken: Record<TtsLanguage, (text: string, hints: SpeechHints) =>
   pt: spellPortuguese,
   nl: spellDutch,
 }
+
+/** Rewrites text so that the speech model of the language pronounces it correctly. */
+export const toSpoken = (lang: TtsLanguage, text: string, hints: SpeechHints): string =>
+  spell[lang](spellDomains(text, lang), hints)
