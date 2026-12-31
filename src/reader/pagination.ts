@@ -63,7 +63,7 @@ export function createPagination(deps: {
   let totalPages = 1
   let currentPage = 0
   let cachedAnchor = 0
-  let flipListener: ((delta: number) => void) | null = null
+  let flipListener: (() => void) | null = null
 
   function measure(onDone?: () => void): void {
     const { contentWindow } = iframe
@@ -189,9 +189,8 @@ export function createPagination(deps: {
   }
 
   function goTo(page: number): void {
-    const previous = currentPage
     showPage(page)
-    flipListener?.(currentPage - previous)
+    flipListener?.()
   }
 
   /** Flips the page without notifying the user flip listener. */
@@ -200,7 +199,7 @@ export function createPagination(deps: {
     showPage(page)
   }
 
-  function onUserFlip(listener: (delta: number) => void): void {
+  function onUserFlip(listener: () => void): void {
     flipListener = listener
   }
 

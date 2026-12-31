@@ -1,3 +1,4 @@
+import type { createLightbox } from './lightbox'
 import type { createPagination } from './pagination'
 import { splitSentences } from '../sentences'
 import type { SpeechHints } from '../tts/languages'
@@ -75,8 +76,9 @@ export async function setupListen(deps: {
   lang: string
   sourceUrl: string
   pagination: ReturnType<typeof createPagination>
+  lightbox: ReturnType<typeof createLightbox>
 }): Promise<void> {
-  const { doc, iframe, container, menu, pagination } = deps
+  const { doc, iframe, container, menu, pagination, lightbox } = deps
   const isSupported = (chrome.runtime.getManifest() as { permissions?: string[] }).permissions?.includes(
     'offscreen',
   )
@@ -105,7 +107,6 @@ export async function setupListen(deps: {
   let spokenFraction = 0
   let isFollowing = true
   let hasFinished = false
-  let pagesFlippedWhilePaused = 0
   let isRaw = false
 
   function setState(next: ListenState, label?: string): void {
@@ -143,7 +144,9 @@ export async function setupListen(deps: {
   }
 
   function spokenPage(): number | null {
-    return sentences[current] ? pageOf(sentences[current].charRange(spokenFraction)) : null
+    const sentence = sentences[current]
+    if (!sentence) return null
+    return pageOf(sentence.charRange(spokenFraction)) ?? pageOf(sentence.range)
   }
 
   function followSpeech(): void {
@@ -228,9 +231,8 @@ export async function setupListen(deps: {
     if (state === 'loading') return
     if (state === 'playing') {
       port?.postMessage({ type: 'pause' } satisfies ReaderToPlayer)
-      pagesFlippedWhilePaused = 0
       setState('paused')
-    } else if (state === 'paused' && pagesFlippedWhilePaused === 0) {
+    } else if (state === 'paused' && spokenPage() === pagination.getCurrent()) {
       if (port) {
         port.postMessage({ type: 'resume' } satisfies ReaderToPlayer)
         setState('playing')
@@ -259,11 +261,27 @@ export async function setupListen(deps: {
       if (state !== 'idle') void startAt(current)
     })
     doc.body.append(toggle)
+
+    const skip = (delta: 1 | -1) => {
+      if (state === 'idle' || (state === 'loading' && !port)) return
+      const index = Math.max(0, Math.min(current + delta, sentences.length - 1))
+      const { range } = sentences[index]
+      const page = pageOf(range)
+      isFollowing = true
+      highlight(range)
+      if (page !== null && page !== pagination.getCurrent()) pagination.autoFlipTo(page)
+      void startAt(index)
+    }
+    doc.addEventListener('keydown', (e) => {
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || lightbox.isVisible()) return
+      const key = e.key.toLowerCase()
+      if (key === 'i') skip(-1)
+      else if (key === 'o') skip(1)
+    })
   }
-  pagination.onUserFlip((delta) => {
+  pagination.onUserFlip(() => {
     hasFinished = false
     if (state === 'idle') return
-    if (state === 'paused') pagesFlippedWhilePaused += delta
     isFollowing = spokenPage() === pagination.getCurrent()
   })
   window.addEventListener('pagehide', () => port?.disconnect())
