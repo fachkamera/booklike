@@ -31,6 +31,12 @@ const ABBREVIATIONS: [RegExp, string][] = (
     ['evtl\\.', 'eventuell'],
     ['inkl\\.', 'inklusive'],
     ['vgl\\.', 'vergleiche'],
+    ['lt\\.', 'laut'],
+    ['geb\\.(?=\\s?\\p{Lu})', 'geborene'],
+    ['geb\\.', 'geboren'],
+    ['Abs\\.\\s?(?=\\d)', 'Absatz '],
+    ['§§\\s?(?=\\d)', 'Paragrafen '],
+    ['§\\s?(?=\\d)', 'Paragraf '],
     ['Dr\\.', 'Doktor'],
     ['Prof\\.', 'Professor'],
     ['Nr\\.', 'Nummer'],
@@ -40,11 +46,40 @@ const ABBREVIATIONS: [RegExp, string][] = (
   ] as const
 ).map(([pattern, spoken]) => [new RegExp(`(?<![\\p{L}\\p{N}.])${pattern}`, 'gu'), spoken])
 
+const DURATIONS: Record<string, string> = { Min: 'Minute', Std: 'Stunde', Sek: 'Sekunde' }
+/** Keeps the dot at the end of the text, where it also ends the sentence. */
+const DURATION = /(?<![\p{L}\d.,])(\d+(?:[.,]\d+)*)\s?(Min|Std|Sek)(?![\p{L}\p{N}])(?:\.(?!\s*$))?/gu
+
+/** Spoken spelling of words the speech model mispronounces. */
+const RESPELLINGS: Record<string, string> = {
+  Anthropic: 'Änfroppik',
+  BTC: 'Bi Ti Ssi',
+  Comeback: 'Kambäck',
+  IBM: 'Ai Bi Emm',
+  KI: 'Ka Ih',
+  NSA: 'Enn Ess Ey',
+  OpenAI: 'Openn Ey Ai',
+  US: 'Uèss',
+  Upgrade: 'Apgreyd',
+}
+const RESPELLED = new RegExp(
+  `(?<![\\p{L}\\p{N}])(${Object.keys(RESPELLINGS).join('|')})(?=s?(?![\\p{L}\\p{N}]))`,
+  'gu',
+)
+/** "Tech" alone or in compounds like "Fintech", but not in "Technik" or "Biotechnologie". */
+const TECH =
+  /(?<![\p{L}\p{N}])((?:agrar|agri|bio|clean|climate|deep|ed|fin|green|high|insur|legal|low|med|prop|reg)?t)ech(?![neot])/giu
+
 const UNITS: Record<string, string> = {
   '%': 'Prozent',
   '€': 'Euro',
   $: 'Dollar',
+  US$: `${RESPELLINGS.US}-Dollar`,
   '£': 'Pfund',
+  EUR: 'Euro',
+  USD: `${RESPELLINGS.US}-Dollar`,
+  CHF: 'Schweizer Franken',
+  GBP: 'Pfund',
   '°C': 'Grad Celsius',
   '°': 'Grad',
   'km/h': 'Kilometer pro Stunde',
@@ -57,19 +92,29 @@ const UNITS: Record<string, string> = {
   kg: 'Kilogramm',
   g: 'Gramm',
 }
-const UNIT = String.raw`(?:%|€|\$|£|°C|°|(?:km/h|km²|m²|km|cm|mm|m|kg|g)(?![\p{L}\p{N}]))`
+const UNIT = String.raw`(?:%|€|(?:US)?\$|£|°C|°|(?:EUR|USD|CHF|GBP|km/h|km²|m²|km|cm|mm|m|kg|g)(?![\p{L}\p{N}]))`
 const AMOUNT = String.raw`(?:\d{1,3}(?:\.\d{3})+(?!\d)|\d+)(?:,\d+)?`
 const MAGNITUDE = String.raw`(?:Tausend|Million(?:en)?|Milliarden?|Billion(?:en)?)(?!\p{L})`
+const CURRENCY_BEFORE = String.raw`(?:(?<![\p{L}\p{N}])US\$|[$€£]|(?<![\p{L}\p{N}]|(?:\d|${MAGNITUDE})\s)(?:EUR|USD|CHF|GBP))`
+const CURRENCY_AFTER = String.raw`(?:(?:US)?\$|[€£]|(?:EUR|USD|CHF|GBP|Euro|Franken|(?:US-)?Dollar)(?!\p{L}))`
 
+const POINT_AFTER_CURRENCY = new RegExp(
+  String.raw`(?<=${CURRENCY_BEFORE}\s?)(\d+)\.(\d{2})(?!\d|[.,]\d)`,
+  'gu',
+)
+const POINT_BEFORE_CURRENCY = new RegExp(
+  String.raw`(?<![\d.,])(\d+)\.(\d{2})(?=(?:\s?${MAGNITUDE})?\s?${CURRENCY_AFTER})`,
+  'gu',
+)
 const DATE = /(?<![\d.])(\d{1,2})\.\s?(\d{1,2})\.(?:\s?(\d{4}|\d{2})(?!\d))?(?![\d.])/g
 const CLOCK = /(?<![\d:.,])([01]?\d|2[0-4])[:.]([0-5]\d)\s?Uhr(?!\p{L})/gu
 const COLON = /(?<![\d:])(\d{1,2}):(\d{1,2})(?![\d:])/g
-const RANGE = /(?<=\d(?:\s?[%€])?)\s?[\u2013-]\s?(?=\d)/g
+const RANGE = /(?<=\d(?:\s?(?:[%€]|EUR))?)\s?[\u2013-]\s?(?=\d)/g
 const DECADE = /(?<![\p{L}\d.,])(\d+)er(?!\p{L})/gu
 const ORDINAL = /(?<![\p{L}\d.,])(?:(\p{L}+)\s+)?(\d{1,3})\.(?=\s+\p{L}|\/)/gu
 const COMPOUND = /(?<![\p{L}\d.,])(\d+)-((?:jähr|mal|fach|prozent|tägig|stünd|köpfig)\p{L}*)/giu
-const PREFIXED = new RegExp(String.raw`([$€£])\s?(${AMOUNT})(\s?${MAGNITUDE})?`, 'gu')
-const PRICE = /(?<![\d.,])(\d{1,3}(?:\.\d{3})+|\d+),(\d{2})\s?(?:€|Euro(?!\p{L}))/gu
+const PREFIXED = new RegExp(String.raw`(${CURRENCY_BEFORE})\s?(${AMOUNT})(\s?${MAGNITUDE})?`, 'gu')
+const PRICE = /(?<![\d.,])(\d{1,3}(?:\.\d{3})+|\d+),(\d{2})\s?(?:€|(?:Euro|EUR)(?!\p{L}))/gu
 const MEASURE = new RegExp(String.raw`(${AMOUNT})(\s?${MAGNITUDE})?\s?(${UNIT})`, 'gu')
 const SINGLE = /(?<![\p{L}\d.,])1(?=\s+(\p{Lu}\p{L}*))/gu
 const VERSION = /\d+(?:\.\d+)+/g
@@ -120,7 +165,9 @@ function whole(digits: string): string {
 
 function amount(text: string): string {
   const [integer, fraction] = text.split(',')
-  return fraction ? `${whole(integer)} Komma ${digitByDigit(fraction)}` : whole(integer)
+  if (!fraction) return whole(integer)
+  const decimals = /^[1-9]\d$/.test(fraction) ? cardinal(Number(fraction)) : digitByDigit(fraction)
+  return `${whole(integer)} Komma ${decimals}`
 }
 
 const beforeNoun = (text: string) => (text === '1' ? 'ein' : amount(text))
@@ -150,6 +197,11 @@ export function spellGerman(text: string): string {
   let out = text
   for (const [pattern, spoken] of ABBREVIATIONS) out = out.replace(pattern, spoken)
   out = out
+    .replace(DURATION, (_, digits: string, unit: string) =>
+      digits === '1' ? `eine ${DURATIONS[unit]}` : `${digits} ${DURATIONS[unit]}n`,
+    )
+    .replace(POINT_AFTER_CURRENCY, '$1,$2')
+    .replace(POINT_BEFORE_CURRENCY, '$1,$2')
     .replace(DATE, (match: string, day: string, month: string, y?: string) => {
       const name = MONTHS[Number(month) - 1]
       if (!name || Number(day) < 1 || Number(day) > 31) return match
@@ -170,9 +222,12 @@ export function spellGerman(text: string): string {
       COMPOUND,
       (_, digits: string, word: string) => whole(digits).replace(/eins$/, 'ein') + word.toLowerCase(),
     )
-    .replace(PREFIXED, (_, symbol: string, digits: string, magnitude?: string) =>
-      measured(digits, magnitude, UNITS[symbol]),
-    )
+    .replace(PREFIXED, (_, symbol: string, digits: string, magnitude?: string) => {
+      const [euros, cents] = digits.split(',')
+      return UNITS[symbol] === 'Euro' && !magnitude && cents?.length === 2
+        ? price(euros, cents)
+        : measured(digits, magnitude, UNITS[symbol])
+    })
     .replace(PRICE, (_, euros: string, cents: string) => price(euros, cents))
     .replace(MEASURE, (_, digits: string, magnitude: string | undefined, unit: string) =>
       measured(digits, magnitude, UNITS[unit]),
@@ -180,6 +235,11 @@ export function spellGerman(text: string): string {
     .replace(SINGLE, (_, noun: string) => (/^(?:Million|Milliarde|Billion)$/.test(noun) ? 'eine' : 'ein'))
     .replace(VERSION, (match) => (GROUPED.test(match) ? match : match.replaceAll('.', ' Punkt ')))
     .replace(NUMBER, (match) => ` ${amount(match)} `)
+    .replace(RESPELLED, (word) => RESPELLINGS[word])
+    .replace(TECH, '$1äck')
+    .replace(/(?<!\p{L})(h)igh(?=-?täck)/giu, '$1ai')
+    .replace(/(c)omputer/gi, (_, c: string) => (c === 'C' ? 'Kompjuter' : 'kompjuter'))
+    .replace(/(i)nsider/gi, '$1nseider')
   return out
     .replace(/ {2,}/g, ' ')
     .replace(/ (?=[.,;:!?)\u201c-])/g, '')

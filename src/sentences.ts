@@ -1,6 +1,6 @@
 const ABBREVIATIONS: Record<string, string> = {
   en: String.raw`Mr|Mrs|Ms|Dr|Prof|St|Sr|Jr|vs|No|Gen|Sen|Rep|Gov|Lt|Col|Sgt|Capt|Rev|Fig|approx|e\.g|i\.e|cf|[A-Z]|(?:[A-Z]\.)+[A-Z]`,
-  de: String.raw`Dr|Prof|Hr|Fr|St|Nr|Str|Abs|Art|Bd|Mio|Mrd|Tel|bzw|bspw|ca|ggf|evtl|inkl|zzgl|sog|vgl|geb|gest|max|min|\p{L}|(?:\p{L}\.)+\p{L}`,
+  de: String.raw`Dr|Prof|Hr|Fr|St|Nr|Str|Abs|Art|Bd|Mio|Mrd|Tel|bzw|bspw|ca|ggf|evtl|inkl|zzgl|sog|vgl|lt|geb|gest|max|min|\p{L}|(?:\p{L}\.)+\p{L}`,
   fr: String.raw`M|MM|Dr|Pr|St|Ste|env|p\.\s?ex|c\.-à-d|av|apr|J\.-C|art|vol|chap|fig|cf|\p{Lu}|(?:\p{Lu}\.)+\p{Lu}`,
   es: String.raw`Bs|Gs|Lps|S/|B/|Sr|Sra|Sres|Dr|Dra|Ud|Uds|Prof|Lic|Ing|núm|aprox|art|pág|vol|fig|p\.\s?ej|EE|[aApd]|\p{Lu}|(?:\p{L}\.\s?)+\p{L}`,
   it: String.raw`[sS]ig|[dD]ott|[pP]rof|[iI]ng|[aA]vv|ca|art|pag|vol|fig|cfr|p\.\s?es|per es|[apd]|\p{Lu}|(?:\p{L}\.\s?)+\p{L}`,
@@ -9,6 +9,7 @@ const ABBREVIATIONS: Record<string, string> = {
 }
 
 const GERMAN_ORDINAL = /(?:^|[^\d.,])\d{1,2}\.\s*$/
+const GERMAN_DURATION = /\d\s?(?:Min|Std|Sek)\.\s*$/
 const GERMAN_SENTENCE_START =
   /^(?:Das|Der|Die|Den|Dem|Ein|Eine|Er|Sie|Es|Ich|Wir|Ihr|In|Im|Am|An|Auf|Bei|Mit|Nach|Und|Aber|Doch|Dann|Da|Dabei|Damit|Dazu|Danach|Dort|So|Auch|Als|Wenn|Weil|Was|Wer|Wie|Für|Zu|Zum|Zur|Seit|Heute|Nun|Jetzt)(?!\p{L})/u
 
@@ -33,7 +34,9 @@ export function splitSentences(text: string, lang = 'en'): TextSpan[] {
     (lang === 'en' &&
       ((ENGLISH_MONTH.test(raw) && /^\d/.test(rest)) ||
         (ENGLISH_WEEKDAY.test(raw) && ENGLISH_DATE.test(rest)))) ||
-    (lang === 'de' && GERMAN_ORDINAL.test(raw) && !GERMAN_SENTENCE_START.test(rest))
+    (lang === 'de' &&
+      (GERMAN_ORDINAL.test(raw) || GERMAN_DURATION.test(raw)) &&
+      !GERMAN_SENTENCE_START.test(rest))
   const spans: TextSpan[] = []
   let open = -1
   for (const { segment, index } of new Intl.Segmenter(lang, { granularity: 'sentence' }).segment(text)) {

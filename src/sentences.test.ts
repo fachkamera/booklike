@@ -47,6 +47,15 @@ void test('keeps German abbreviations and ordinals together', () => {
   ])
 })
 
+void test('keeps German durations and legal references together', () => {
+  assert.deepEqual(split('Die Bahn hatte ca. 20 Min. Verspätung. Es dauert 2 Std. Danach ist Schluss.', 'de'), [
+    'Die Bahn hatte ca. 20 Min. Verspätung.',
+    'Es dauert 2 Std.',
+    'Danach ist Schluss.',
+  ])
+  assert.deepEqual(split('Das gilt lt. § 5 Abs. 2 DSGVO. Gut.', 'de'), ['Das gilt lt. § 5 Abs. 2 DSGVO.', 'Gut.'])
+})
+
 void test('keeps abbreviations of the other languages together', () => {
   const cases: Record<string, string[]> = {
     fr: ['M. Dupont est né en 50 av. J.-C. à Rome.', 'Il dort.'],

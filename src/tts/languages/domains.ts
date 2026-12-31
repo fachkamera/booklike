@@ -6,11 +6,13 @@ interface UrlWords {
   slash: string
   /** Two-letter endings that are read as a word instead of letter by letter. */
   words: string[]
+  /** Spoken spelling of endings whose letters the speech model runs together. */
+  spoken?: Record<string, string>
 }
 
 const URL_WORDS: Record<TtsLanguage, UrlWords> = {
   en: { at: 'at', dot: 'dot', slash: 'slash', words: ['co', 'me'] },
-  de: { at: 'ät', dot: 'Punkt', slash: 'Slash', words: ['co'] },
+  de: { at: 'ät', dot: 'Punkt', slash: 'Slash', words: ['co'], spoken: { de: 'Deh Eh' } },
   fr: { at: 'arobase', dot: 'point', slash: 'slash', words: ['co'] },
   es: { at: 'arroba', dot: 'punto', slash: 'barra', words: ['co', 'es', 'ar'] },
   it: { at: 'chiocciola', dot: 'punto', slash: 'barra', words: ['co', 'it'] },
@@ -44,12 +46,13 @@ const SIMPLE_PATH = new RegExp(
 
 /** Writes web and email addresses the way they are spoken, because the speech model takes their dots for sentence ends. */
 export function spellDomains(text: string, lang: TtsLanguage): string {
-  const { at, dot, slash, words } = URL_WORDS[lang]
+  const { at, dot, slash, words, spoken } = URL_WORDS[lang]
   const speakDomain = (domain: string) => {
     const labels = domain.split('.')
     const ending = labels.pop()!
     const isWord = ending.length > 2 || words.includes(ending.toLowerCase())
-    return [...labels, isWord ? ending : Array.from(ending.toUpperCase()).join(' ')].join(` ${dot} `)
+    const letters = spoken?.[ending.toLowerCase()] ?? Array.from(ending.toUpperCase()).join(' ')
+    return [...labels, isWord ? ending : letters].join(` ${dot} `)
   }
   const withoutEmails = text.replace(EMAIL, (_, name: string, domain: string) => {
     const spokenName = name.replaceAll('.', ` ${dot} `).replaceAll('_', ' ')
