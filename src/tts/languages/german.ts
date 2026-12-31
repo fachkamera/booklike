@@ -1,4 +1,5 @@
 import { TTS_YEAR_MIN } from '../../config.ts'
+import { MINUS, romanValue } from './shared.ts'
 
 const ONES =
   'null eins zwei drei vier fünf sechs sieben acht neun zehn elf zwölf dreizehn vierzehn fünfzehn sechzehn siebzehn achtzehn neunzehn'.split(
@@ -52,15 +53,50 @@ const DURATION = /(?<![\p{L}\d.,])(\d+(?:[.,]\d+)*)\s?(Min|Std|Sek)(?![\p{L}\p{N
 
 /** Spoken spelling of words the speech model mispronounces. */
 const RESPELLINGS: Record<string, string> = {
+  AfD: 'Ah Eff Deh',
   Anthropic: 'Änfroppik',
+  BAföG: 'Bahfök',
+  BIP: 'Be-I-Pe',
   BTC: 'Bi Ti Ssi',
+  CDU: 'Zeh Deh Uh',
+  CEO: 'Ssi Ih Oh',
+  'Champions League': 'Tschämpiens Lieg',
+  'Champions-League': 'Tschämpiens-Lieg',
+  ChatGPT: 'Chat Ge Pe Te',
   Comeback: 'Kambäck',
+  Cousin: 'Kusäng',
+  Croissant: 'Kroassong',
+  CSU: 'Zeh Ess Uh',
+  DDR: 'Deh Deh Err',
+  Designer: 'Diseiner',
+  Designerin: 'Diseinerin',
+  DSGVO: 'Deh Ess Geh Vau Oh',
+  'E-Bike': 'Ih-Beik',
+  'E-Mail': 'Ih-Meyl',
+  EU: 'Eh Uh',
+  FDP: 'Eff Deh Peh',
+  GmbH: 'Ge Em Be Ha',
+  Homeoffice: 'Houm-Offis',
+  Hotline: 'Hottlein',
   IBM: 'Ai Bi Emm',
+  Ibuprofen: 'Ibuprofehn',
+  Kfz: 'Kah Eff Zett',
   KI: 'Ka Ih',
+  LG: 'Ell Geh',
   NSA: 'Enn Ess Ey',
+  Online: 'Onnlein',
+  online: 'onnlein',
   OpenAI: 'Openn Ey Ai',
-  US: 'Uèss',
+  PDF: 'Peh Deh Eff',
+  'S-Bahn': 'Ess-Bahn',
+  'S-Bahnen': 'Ess-Bahnen',
+  'S-Bahnhof': 'Ess-Bahnhof',
+  SMS: 'Ess Emm Ess',
+  SPD: 'Ess Peh Deh',
+  TV: 'Teh Vau',
   Upgrade: 'Apgreyd',
+  US: 'Uèss',
+  USA: 'Uèss Ah',
 }
 const RESPELLED = new RegExp(
   `(?<![\\p{L}\\p{N}])(${Object.keys(RESPELLINGS).join('|')})(?=s?(?![\\p{L}\\p{N}]))`,
@@ -90,13 +126,44 @@ const UNITS: Record<string, string> = {
   mm: 'Millimeter',
   m: 'Meter',
   kg: 'Kilogramm',
+  mg: 'Milligramm',
   g: 'Gramm',
+  ml: 'Milliliter',
+  l: 'Liter',
+  t: 'Tonnen',
 }
-const UNIT = String.raw`(?:%|€|(?:US)?\$|£|°C|°|(?:EUR|USD|CHF|GBP|km/h|km²|m²|km|cm|mm|m|kg|g)(?![\p{L}\p{N}]))`
+const UNIT = String.raw`(?:%|€|(?:US)?\$|£|°C|°|(?:EUR|USD|CHF|GBP|km/h|km²|m²|km|cm|mm|m|kg|mg|g|ml|l|t)(?![\p{L}\p{N}]))`
 const AMOUNT = String.raw`(?:\d{1,3}(?:\.\d{3})+(?!\d)|\d+)(?:,\d+)?`
 const MAGNITUDE = String.raw`(?:Tausend|Million(?:en)?|Milliarden?|Billion(?:en)?)(?!\p{L})`
 const CURRENCY_BEFORE = String.raw`(?:(?<![\p{L}\p{N}])US\$|[$€£]|(?<![\p{L}\p{N}]|(?:\d|${MAGNITUDE})\s)(?:EUR|USD|CHF|GBP))`
 const CURRENCY_AFTER = String.raw`(?:(?:US)?\$|[€£]|(?:EUR|USD|CHF|GBP|Euro|Franken|(?:US-)?Dollar)(?!\p{L}))`
+
+const WEEKDAYS: Record<string, string> = {
+  Mo: 'Montag',
+  Di: 'Dienstag',
+  Mi: 'Mittwoch',
+  Do: 'Donnerstag',
+  Fr: 'Freitag',
+  Sa: 'Samstag',
+  So: 'Sonntag',
+}
+const WEEKDAY = `(${Object.keys(WEEKDAYS).join('|')})`
+const WEEKDAY_RANGE = new RegExp(
+  String.raw`(?<![\p{L}\p{N}])${WEEKDAY}\.?(?:\s?[\u2013-]\s?|\s+bis\s+)${WEEKDAY}(?![\p{L}\p{N}])(?:\.(?!\s*$))?`,
+  'gu',
+)
+const WEEKDAY_BEFORE_DATE = new RegExp(
+  String.raw`(?<![\p{L}\p{N}])${WEEKDAY}\.(?=,?\s?\d{1,2}(?:\.|:\d|\s?Uhr|\s?[\u2013-]\s?\d))`,
+  'gu',
+)
+const TIMES = new RegExp(String.raw`(?<![\p{L}\d.,])(${AMOUNT})(?:[x×]|\s[x×](?!\s?\d))(?![\p{L}\p{N}])`, 'gu')
+
+const QUEENS = 'Elisabeth|Katharina|Margrethe'
+const RULERS = `${QUEENS}|Albert|Alexander|Benedikt|Carlos|Charles|Christian|Eduard|Felipe|Ferdinand|Franz|Friedrich|Georg|Gregor|Gustaf|Heinrich|Innozenz|Jakob|Joseph|Karl|Konrad|Leo|Leopold|Ludwig|Maximilian|Napoleon|Nikolaus|Otto|Paul|Peter|Philipp|Pius|Ramses|Richard|Rudolf|Urban|Wilhelm`
+const RULER = new RegExp(
+  String.raw`(?:(?<!\p{L})(?:([Uu]nter|[Vv]on|[Mm]it|[Bb]ei|[Nn]ach|[Zz]u|[Ss]eit)|([Ff]ür|[Gg]egen|[Dd]urch|[Üü]ber|[Oo]hne))\s+(?:\p{Lu}\p{L}*\s+){0,3})?(?<!\p{L})(${RULERS})(s?)\s([IVX]+)(?![\p{L}\p{N}])(\.?)`,
+  'gu',
+)
 
 const POINT_AFTER_CURRENCY = new RegExp(
   String.raw`(?<=${CURRENCY_BEFORE}\s?)(\d+)\.(\d{2})(?!\d|[.,]\d)`,
@@ -173,7 +240,7 @@ function amount(text: string): string {
 const beforeNoun = (text: string) => (text === '1' ? 'ein' : amount(text))
 
 function measured(text: string, magnitude: string | undefined, unit: string): string {
-  if (!magnitude) return `${beforeNoun(text)} ${unit}`
+  if (!magnitude) return text === '1' && unit === UNITS.t ? 'eine Tonne' : `${beforeNoun(text)} ${unit}`
   const count = text === '1' && !magnitude.includes('Tausend') ? 'eine' : beforeNoun(text)
   return `${count} ${magnitude.trim()} ${unit}`
 }
@@ -183,6 +250,23 @@ function ordinal(n: number, ending: 'te' | 'ten'): string {
   if (last === 0 || last > 19) return `${cardinal(n)}s${ending}`
   const head = n > last ? cardinal(n - last) : ''
   return head + (ORDINAL_STEMS[last] ?? `${ONES[last]}t`) + ending.slice(1)
+}
+
+/** "Wilhelm II." becomes "Wilhelm der Zweite", in the case its preposition asks for. */
+function ruler(match: string, ...args: (string | number | undefined)[]): string {
+  const [dative, accusative, name, genitive, roman, dot, offset, text] = args as string[]
+  const rest = text.slice(Number(offset) + match.length)
+  const initial = roman.length === 1 && (!dot || /^\s\p{Lu}/u.test(rest))
+  if (initial) return match
+  const queen = QUEENS.split('|').includes(name)
+  let article = queen ? 'die' : 'der'
+  if (genitive) article = queen ? 'der' : 'des'
+  else if (dative) article = queen ? 'der' : 'dem'
+  else if (accusative && !queen) article = 'den'
+  const nominative = !genitive && !dative && (queen || !accusative)
+  const number = ordinal(romanValue(roman), nominative ? 'te' : 'ten')
+  const before = match.slice(0, match.length - roman.length - dot.length)
+  return `${before}${article} ${number[0].toUpperCase()}${number.slice(1)}${rest.trim() ? '' : dot}`
 }
 
 function price(euros: string, cents: string): string {
@@ -197,6 +281,10 @@ export function spellGerman(text: string): string {
   let out = text
   for (const [pattern, spoken] of ABBREVIATIONS) out = out.replace(pattern, spoken)
   out = out
+    .replace(RULER, ruler)
+    .replace(WEEKDAY_RANGE, (_, from: string, to: string) => `${WEEKDAYS[from]} bis ${WEEKDAYS[to]}`)
+    .replace(WEEKDAY_BEFORE_DATE, (_, day: string) => WEEKDAYS[day])
+    .replace(TIMES, (_, digits: string) => `${amount(digits).replace(/eins$/, 'ein')}mal`)
     .replace(DURATION, (_, digits: string, unit: string) =>
       digits === '1' ? `eine ${DURATIONS[unit]}` : `${digits} ${DURATIONS[unit]}n`,
     )
@@ -213,6 +301,7 @@ export function spellGerman(text: string): string {
     })
     .replace(COLON, '$1 zu $2')
     .replace(RANGE, ' bis ')
+    .replace(MINUS, 'minus ')
     .replace(DECADE, (_, digits: string) => `${whole(digits)}er`)
     .replace(ORDINAL, (_, before: string | undefined, digits: string) => {
       const ending = /^(?:der|die|das)$/i.test(before ?? '') ? 'te' : 'ten'

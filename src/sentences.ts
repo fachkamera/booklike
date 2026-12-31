@@ -10,6 +10,7 @@ const ABBREVIATIONS: Record<string, string> = {
 
 const GERMAN_ORDINAL = /(?:^|[^\d.,])\d{1,2}\.\s*$/
 const GERMAN_DURATION = /\d\s?(?:Min|Std|Sek)\.\s*$/
+const GERMAN_WEEKDAY = /(?:^|[^\p{L}\p{N}])(?:Mo|Di|Mi|Do|Fr|Sa|So)\.\s*$/u
 const GERMAN_SENTENCE_START =
   /^(?:Das|Der|Die|Den|Dem|Ein|Eine|Er|Sie|Es|Ich|Wir|Ihr|In|Im|Am|An|Auf|Bei|Mit|Nach|Und|Aber|Doch|Dann|Da|Dabei|Damit|Dazu|Danach|Dort|So|Auch|Als|Wenn|Weil|Was|Wer|Wie|Für|Zu|Zum|Zur|Seit|Heute|Nun|Jetzt)(?!\p{L})/u
 
@@ -35,8 +36,8 @@ export function splitSentences(text: string, lang = 'en'): TextSpan[] {
       ((ENGLISH_MONTH.test(raw) && /^\d/.test(rest)) ||
         (ENGLISH_WEEKDAY.test(raw) && ENGLISH_DATE.test(rest)))) ||
     (lang === 'de' &&
-      (GERMAN_ORDINAL.test(raw) || GERMAN_DURATION.test(raw)) &&
-      !GERMAN_SENTENCE_START.test(rest))
+      (((GERMAN_ORDINAL.test(raw) || GERMAN_DURATION.test(raw)) && !GERMAN_SENTENCE_START.test(rest)) ||
+        (GERMAN_WEEKDAY.test(raw) && /^\d/.test(rest))))
   const spans: TextSpan[] = []
   let open = -1
   for (const { segment, index } of new Intl.Segmenter(lang, { granularity: 'sentence' }).segment(text)) {

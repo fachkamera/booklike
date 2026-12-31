@@ -56,6 +56,13 @@ void test('keeps German durations and legal references together', () => {
   assert.deepEqual(split('Das gilt lt. § 5 Abs. 2 DSGVO. Gut.', 'de'), ['Das gilt lt. § 5 Abs. 2 DSGVO.', 'Gut.'])
 })
 
+void test('keeps German weekdays and their times together', () => {
+  assert.deepEqual(split('Offen Mo.\u2013Fr. 9 Uhr bis 17 Uhr. Sa. 10 Uhr.', 'de'), [
+    'Offen Mo.\u2013Fr. 9 Uhr bis 17 Uhr.',
+    'Sa. 10 Uhr.',
+  ])
+})
+
 void test('keeps abbreviations of the other languages together', () => {
   const cases: Record<string, string[]> = {
     fr: ['M. Dupont est né en 50 av. J.-C. à Rome.', 'Il dort.'],
