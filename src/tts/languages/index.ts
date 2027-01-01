@@ -8,6 +8,7 @@ import { spellFrench } from './french'
 import { spellGerman } from './german'
 import { spellItalian } from './italian'
 import { spellNumbers } from './english'
+import { spellPhones } from './phones'
 import { spellPortuguese } from './portuguese'
 import { respell } from './englishRespell'
 import { spellSpanish } from './spanish'
@@ -30,4 +31,4 @@ const spell: Record<TtsLanguage, (text: string, hints: SpeechHints) => string> =
 
 /** Rewrites text so that the speech model of the language pronounces it correctly. */
 export const toSpoken = (lang: TtsLanguage, text: string, hints: SpeechHints): string =>
-  spell[lang](spellDomains(text, lang), hints)
+  spell[lang](spellPhones(spellDomains(text, lang), lang), hints)

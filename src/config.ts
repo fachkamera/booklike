@@ -344,6 +344,26 @@ export const TTS_SHORT_YEAR_PIVOT = 50
 /** Longest all-caps word that is treated as an acronym when reading aloud. */
 export const TTS_ACRONYM_MAX_LETTERS = 5
 
+/** Fewest digits of a phone number in national notation, so that dates, opening hours and postcodes are left alone. */
+export const TTS_PHONE_MIN_DIGITS: Record<TtsLanguage, number> = {
+  en: 10,
+  de: 7,
+  fr: 9,
+  es: 9,
+  it: 9,
+  pt: 9,
+  nl: 8,
+}
+
+/** Fewest digits of a phone number that starts with a country code. */
+export const TTS_PHONE_INTERNATIONAL_MIN_DIGITS = 9
+
+/** Fewest digits of a phone number that follows a word like "Tel.". */
+export const TTS_PHONE_CUED_MIN_DIGITS = 5
+
+/** Most digits of a phone number, as defined by E.164. */
+export const TTS_PHONE_MAX_DIGITS = 15
+
 /** URL paths with more segments or characters than this are left out when reading aloud. */
 export const TTS_URL_PATH_MAX_SEGMENTS = 3
 export const TTS_URL_PATH_MAX_CHARS = 40
